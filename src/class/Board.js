@@ -1,7 +1,7 @@
 // ????? let positions = [8][8];//global board representation of pieces
 import { Square } from './Square.js';
 import { Pawn } from './pieces/Pawn.js';
- class Board {
+export class Board {
     constructor(containerId) {
         
         this.container = document.getElementById(containerId);
