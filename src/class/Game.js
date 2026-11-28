@@ -6,13 +6,13 @@ import { Bishop } from './pieces/Bishop.js';
 import { Queen } from './pieces/Queen.js';
 import { King } from './pieces/King.js';
 
-const rootStyles = getComputedStyle(document.documentElement);
-
 export class Game {
     constructor(containerId) {
         this.board = new Board(containerId);
         this.selectedPiece = null;
         this.selectedSquare = null;
+        this.selectedRow = null; // <--- Dodane zapamiętywanie rzędu
+        this.selectedCol = null; // <--- Dodane zapamiętywanie kolumny
         
         // Pamięć na potrzeby bicia w przelocie (en passant)
         this.lastTwoStepPawn = null; 
@@ -70,31 +70,23 @@ export class Game {
         this.setupRow(7, 'white', backRowPieces, 'w');
     }
 
-    // Pokazywanie kropek/podpowiedzi na legalnych polach
-showValidMoves() {
-    this.board.squares.forEach((row, rowIndex) => {
-        row.forEach((colIndex, square) => { // upewnij się, że masz poprawną strukturę pętli
-            // iterujemy po wszystkich polach planszy
-        });
-    });
-}
-
     initListeners() {
         this.board.squares.forEach((row, rowIndex) => {
             row.forEach((square, colIndex) => {
                 square.element.addEventListener('click', () => {
-
+                    
                     // 1. Klikamy, żeby zaznaczyć figurę
                     if (!this.selectedPiece && square.piece) {
                         this.selectedPiece = square.piece;
                         this.selectedSquare = square;
-                        square.element.style.backgroundColor = rootStyles.getPropertyValue('--primary-accent').trim();; // Zaznaczenie wybranej figury
+                        this.selectedRow = rowIndex; // <--- Zapisujemy rząd
+                        this.selectedCol = colIndex; // <--- Zapisujemy kolumnę
+                        square.element.style.backgroundColor = "yellow";
 
                         // --- SPRAWDZAMY WSZYSTKIE POLA I DODAJEMY KROPKI ---
                         this.board.squares.forEach((rRow, rIndex) => {
                             rRow.forEach((targetSquare, cIndex) => {
                                 if (this.selectedPiece.isValidMove(rIndex, cIndex, this.board, this.lastTwoStepPawn)) {
-                                    // Tworzymy kropkę lub znacznik na wolnym/bitym polu
                                     const dot = document.createElement('div');
                                     dot.classList.add('move-dot');
                                     targetSquare.element.appendChild(dot);
@@ -102,21 +94,20 @@ showValidMoves() {
                             });
                         });
                     }
-
+                    
                     // 2. Klikamy drugie pole (ruch lub zmiana zaznaczenia)
                     else if (this.selectedPiece) {
-
-                        // Najpierw czyścimy stare kropki ze wszystkich pól
+                        
                         this.clearDots();
-                        // --- DODAJ TEN LOG ---
-    console.log("Próba ruchu. Ostatni pionek o 2 pola:", this.lastTwoStepPawn);
-    console.log("Kliknięto pole:", rowIndex, colIndex);
+
+                        console.log("Próba ruchu. Ostatni pionek o 2 pola:", this.lastTwoStepPawn);
+                        console.log("Kliknięto pole:", rowIndex, colIndex);
 
                         if (this.selectedPiece.isValidMove(rowIndex, colIndex, this.board, this.lastTwoStepPawn)) {
-
+                            
                             // Bicie w przelocie (en passant)
-                            if (this.selectedPiece.constructor.name === 'Pawn' &&
-                                this.selectedPiece.x !== colIndex &&
+                            if (this.selectedPiece.constructor.name === 'Pawn' && 
+                                this.selectedPiece.x !== colIndex && 
                                 !square.piece) {
                                 const capturedRow = this.selectedPiece.y;
                                 const capturedCol = colIndex;
@@ -132,31 +123,34 @@ showValidMoves() {
                             // Przeniesienie figury
                             square.piece = this.selectedPiece;
                             square.element.innerHTML = this.selectedPiece.render();
-
+                            
                             this.selectedSquare.piece = null;
-                            this.selectedSquare.element.innerHTML = "";
-                            this.selectedSquare.element.style.backgroundColor = "";
-
-                            // Najpierw aktualizujemy współrzędne figury na planszy
-                            this.selectedPiece.x = colIndex;
-                            this.selectedPiece.y = rowIndex;
-
-                            // Następnie sprawdzamy czy to był skok o 2 pola (do en passant)
-                            if (this.selectedPiece.constructor.name === 'Pawn' && Math.abs(rowIndex - this.selectedSquare.y) === 2) {
+                            this.selectedSquare.element.innerHTML = ""; 
+                            this.selectedSquare.element.style.backgroundColor = ""; 
+                            
+                            // Sprawdzamy czy to był skok o 2 pola używając zapisanego rzędu (this.selectedRow)
+                            if (this.selectedPiece.constructor.name === 'Pawn' && Math.abs(rowIndex - this.selectedRow) === 2) {
                                 this.lastTwoStepPawn = this.selectedPiece;
                             } else {
                                 this.lastTwoStepPawn = null;
                             }
 
+                            // Aktualizujemy współrzędne figury
+                            this.selectedPiece.x = colIndex;
+                            this.selectedPiece.y = rowIndex;
+                            
                             this.selectedPiece = null;
                             this.selectedSquare = null;
-
+                            this.selectedRow = null;
+                            this.selectedCol = null;
+                            
                             console.log("Ruch wykonany!");
                         } else {
-                            // Jeśli kliknięto nielegalne pole lub puste miejsce, odznaczamy
                             this.selectedSquare.element.style.backgroundColor = "";
                             this.selectedPiece = null;
                             this.selectedSquare = null;
+                            this.selectedRow = null;
+                            this.selectedCol = null;
                             console.log("Anulowano zaznaczenie.");
                         }
                     }
@@ -165,7 +159,6 @@ showValidMoves() {
         });
     }
 
-    // Pomocnicza metoda do usuwania kropek z planszy
     clearDots() {
         this.board.squares.forEach(row => {
             row.forEach(square => {
