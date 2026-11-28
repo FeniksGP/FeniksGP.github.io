@@ -6,6 +6,8 @@ function startGame()
     let game = document.getElementById("board");
     menu.style.display = "none";
     game.style.display = "grid";
+
+    const gameInstance = new Game('board');
 }
 
 window.startGame = startGame;
