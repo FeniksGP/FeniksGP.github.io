@@ -11,11 +11,22 @@
 body{
     background-color: var(--background-color);
     color: var(--primary-color);
+}
+.game-container
+{
+    z-index: 1;
+    position: absolute;
+    top: 0px;
+    left: 0px;
+}
+.game{
     display: flex;
     justify-content: center;
     align-items: center;
     height: 100vh;
+    width: 100vw;
 }
+
 #board {
     display: none;/* grid*/
     grid-template-columns: repeat(8, 60px);
@@ -55,6 +66,19 @@ body{
 
 .menu-button:hover{
     background-color: var(--secondary-color);
+}
+@keyframes snowfall {
+    0% {
+        transform: translateY(-100%);
+    }
+    100% {
+        transform: translateY(100vh);
+    }
+}
+.snowflake{
+    animation: snowfall;
+    position: absolute;
+    z-index: 50;
 }
 .move-dot {
     width: 16px;
