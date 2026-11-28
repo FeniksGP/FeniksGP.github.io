@@ -20,7 +20,10 @@ export class Piece {
         this.x = x;
         this.y = y;
     }
-
+render() 
+    {
+        return `<img src="${this.image}" alt="${this.color} piece" style="width: 100%; height: 100%; object-fit: contain;">`;
+    }
     showMoves() {}
     move() {}
 }
