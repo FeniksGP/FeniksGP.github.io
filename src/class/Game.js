@@ -11,11 +11,11 @@ export class Game {
         this.board = new Board(containerId);
         this.selectedPiece = null;
         this.selectedSquare = null;
-        this.selectedRow = null; // <--- Dodane zapamiętywanie rzędu
-        this.selectedCol = null; // <--- Dodane zapamiętywanie kolumny
+        this.selectedRow = null;
+        this.selectedCol = null;
         
-        // Pamięć na potrzeby bicia w przelocie (en passant)
         this.lastTwoStepPawn = null; 
+        this.isPromoting = false; // Blokada planszy podczas wyboru figury
 
         this.setupPieces();
         this.initListeners();
@@ -47,10 +47,8 @@ export class Game {
     setupPieces() {
         const backRowPieces = [Rook, Knight, Bishop, Queen, King, Bishop, Knight, Rook];
 
-        // 1. Czarne figury
         this.setupRow(0, 'black', backRowPieces, 'b');
 
-        // 2. Czarne pionki
         for (let col = 0; col < 8; col++) {
             let blackPawn = new Pawn(col, 1, 'black', 'src/class/img/bp.png');
             let square = this.board.squares[1][col];
@@ -58,7 +56,6 @@ export class Game {
             square.element.innerHTML = blackPawn.render();
         }
 
-        // 3. Białe pionki
         for (let col = 0; col < 8; col++) {
             let whitePawn = new Pawn(col, 6, 'white', 'src/class/img/wp.png');
             let square = this.board.squares[6][col];
@@ -66,7 +63,6 @@ export class Game {
             square.element.innerHTML = whitePawn.render();
         }
 
-        // 4. Białe figury
         this.setupRow(7, 'white', backRowPieces, 'w');
     }
 
@@ -74,16 +70,17 @@ export class Game {
         this.board.squares.forEach((row, rowIndex) => {
             row.forEach((square, colIndex) => {
                 square.element.addEventListener('click', () => {
+                    // Jeśli trwa wybór promocji, ignorujemy kliknięcia w planszę
+                    if (this.isPromoting) return;
                     
-                    // 1. Klikamy, żeby zaznaczyć figurę
+                    // 1. Zaznaczanie figury
                     if (!this.selectedPiece && square.piece) {
                         this.selectedPiece = square.piece;
                         this.selectedSquare = square;
-                        this.selectedRow = rowIndex; // <--- Zapisujemy rząd
-                        this.selectedCol = colIndex; // <--- Zapisujemy kolumnę
+                        this.selectedRow = rowIndex;
+                        this.selectedCol = colIndex;
                         square.element.style.backgroundColor = "yellow";
 
-                        // --- SPRAWDZAMY WSZYSTKIE POLA I DODAJEMY KROPKI ---
                         this.board.squares.forEach((rRow, rIndex) => {
                             rRow.forEach((targetSquare, cIndex) => {
                                 if (this.selectedPiece.isValidMove(rIndex, cIndex, this.board, this.lastTwoStepPawn)) {
@@ -95,13 +92,9 @@ export class Game {
                         });
                     }
                     
-                    // 2. Klikamy drugie pole (ruch lub zmiana zaznaczenia)
+                    // 2. Wykonanie ruchu
                     else if (this.selectedPiece) {
-                        
                         this.clearDots();
-
-                        console.log("Próba ruchu. Ostatni pionek o 2 pola:", this.lastTwoStepPawn);
-                        console.log("Kliknięto pole:", rowIndex, colIndex);
 
                         if (this.selectedPiece.isValidMove(rowIndex, colIndex, this.board, this.lastTwoStepPawn)) {
                             
@@ -128,35 +121,78 @@ export class Game {
                             this.selectedSquare.element.innerHTML = ""; 
                             this.selectedSquare.element.style.backgroundColor = ""; 
                             
-                            // Sprawdzamy czy to był skok o 2 pola używając zapisanego rzędu (this.selectedRow)
+                            // Zapisanie skoku o 2 pola
                             if (this.selectedPiece.constructor.name === 'Pawn' && Math.abs(rowIndex - this.selectedRow) === 2) {
                                 this.lastTwoStepPawn = this.selectedPiece;
                             } else {
                                 this.lastTwoStepPawn = null;
                             }
 
-                            // Aktualizujemy współrzędne figury
+                            // Aktualizacja współrzędnych
                             this.selectedPiece.x = colIndex;
                             this.selectedPiece.y = rowIndex;
+
+                            // --- SPRAWDZENIE PROMOCJI PIONKA ---
+                            const isPawn = this.selectedPiece.constructor.name === 'Pawn';
+                            const reachedEnd = (this.selectedPiece.color === 'white' && rowIndex === 0) ||
+                                               (this.selectedPiece.color === 'black' && rowIndex === 7);
+
+                            if (isPawn && reachedEnd) {
+                                this.handlePromotion(square, rowIndex, colIndex, this.selectedPiece.color);
+                            }
                             
                             this.selectedPiece = null;
                             this.selectedSquare = null;
                             this.selectedRow = null;
                             this.selectedCol = null;
                             
-                            console.log("Ruch wykonany!");
                         } else {
                             this.selectedSquare.element.style.backgroundColor = "";
                             this.selectedPiece = null;
                             this.selectedSquare = null;
                             this.selectedRow = null;
                             this.selectedCol = null;
-                            console.log("Anulowano zaznaczenie.");
                         }
                     }
                 });
             });
         });
+    }
+
+    handlePromotion(square, row, col, color) {
+        this.isPromoting = true;
+        const modal = document.getElementById('promotion-modal');
+        const optionsContainer = document.getElementById('promotion-options');
+        optionsContainer.innerHTML = ''; // Czyścimy poprzednie ikony
+
+        const prefix = color === 'white' ? 'w' : 'b';
+        const availablePieces = [
+            { PieceClass: Queen, letter: 'q' },
+            { PieceClass: Rook, letter: 'r' },
+            { PieceClass: Bishop, letter: 'b' },
+            { PieceClass: Knight, letter: 'n' }
+        ];
+
+        availablePieces.forEach(({ PieceClass, letter }) => {
+            const imgPath = `src/class/img/${prefix}${letter}.png`;
+            const img = document.createElement('img');
+            img.src = imgPath;
+
+            img.addEventListener('click', () => {
+                // Tworzymy wybraną figurę w miejscu pionka
+                const promotedPiece = new PieceClass(col, row, color, imgPath);
+                square.piece = promotedPiece;
+                square.element.innerHTML = promotedPiece.render();
+
+                // Zamykamy okienko i odblokowujemy grę
+                modal.classList.add('hidden');
+                this.isPromoting = false;
+            });
+
+            optionsContainer.appendChild(img);
+        });
+
+        modal.classList.remove('hidden');
     }
 
     clearDots() {
