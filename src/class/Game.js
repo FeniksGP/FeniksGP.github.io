@@ -6,6 +6,8 @@ import { Bishop } from './pieces/Bishop.js';
 import { Queen } from './pieces/Queen.js';
 import { King } from './pieces/King.js';
 
+const rootStyles = getComputedStyle(document.documentElement);
+
 export class Game {
     constructor(containerId) {
         this.board = new Board(containerId);
@@ -69,24 +71,24 @@ export class Game {
     }
 
     // Pokazywanie kropek/podpowiedzi na legalnych polach
-    showValidMoves() {
-        this.board.squares.forEach((row, rowIndex) => {
-            row.forEach((colIndex, square) => {
-                // iterujemy po wszystkich polach planszy
-            });
+showValidMoves() {
+    this.board.squares.forEach((row, rowIndex) => {
+        row.forEach((colIndex, square) => { // upewnij się, że masz poprawną strukturę pętli
+            // iterujemy po wszystkich polach planszy
         });
-    }
+    });
+}
 
     initListeners() {
         this.board.squares.forEach((row, rowIndex) => {
             row.forEach((square, colIndex) => {
                 square.element.addEventListener('click', () => {
-                    
+
                     // 1. Klikamy, żeby zaznaczyć figurę
                     if (!this.selectedPiece && square.piece) {
                         this.selectedPiece = square.piece;
                         this.selectedSquare = square;
-                        square.element.style.backgroundColor = "yellow"; // Zaznaczenie wybranej figury
+                        square.element.style.backgroundColor = rootStyles.getPropertyValue('--primary-accent').trim();; // Zaznaczenie wybranej figury
 
                         // --- SPRAWDZAMY WSZYSTKIE POLA I DODAJEMY KROPKI ---
                         this.board.squares.forEach((rRow, rIndex) => {
@@ -100,18 +102,18 @@ export class Game {
                             });
                         });
                     }
-                    
+
                     // 2. Klikamy drugie pole (ruch lub zmiana zaznaczenia)
                     else if (this.selectedPiece) {
-                        
+
                         // Najpierw czyścimy stare kropki ze wszystkich pól
                         this.clearDots();
 
                         if (this.selectedPiece.isValidMove(rowIndex, colIndex, this.board, this.lastTwoStepPawn)) {
-                            
+
                             // Bicie w przelocie (en passant)
-                            if (this.selectedPiece.constructor.name === 'Pawn' && 
-                                this.selectedPiece.x !== colIndex && 
+                            if (this.selectedPiece.constructor.name === 'Pawn' &&
+                                this.selectedPiece.x !== colIndex &&
                                 !square.piece) {
                                 const capturedRow = this.selectedPiece.y;
                                 const capturedCol = colIndex;
@@ -127,11 +129,11 @@ export class Game {
                             // Przeniesienie figury
                             square.piece = this.selectedPiece;
                             square.element.innerHTML = this.selectedPiece.render();
-                            
+
                             this.selectedSquare.piece = null;
-                            this.selectedSquare.element.innerHTML = ""; 
-                            this.selectedSquare.element.style.backgroundColor = ""; 
-                            
+                            this.selectedSquare.element.innerHTML = "";
+                            this.selectedSquare.element.style.backgroundColor = "";
+
                             // Najpierw aktualizujemy współrzędne figury na planszy
                             this.selectedPiece.x = colIndex;
                             this.selectedPiece.y = rowIndex;
@@ -142,10 +144,10 @@ export class Game {
                             } else {
                                 this.lastTwoStepPawn = null;
                             }
-                            
+
                             this.selectedPiece = null;
                             this.selectedSquare = null;
-                            
+
                             console.log("Ruch wykonany!");
                         } else {
                             // Jeśli kliknięto nielegalne pole lub puste miejsce, odznaczamy
