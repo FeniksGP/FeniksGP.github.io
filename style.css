@@ -1,3 +1,9 @@
+:root {
+    --primary-color: #0F172A;
+    --background-color: #f8fafc;
+    --base-spacing: 16px;
+}
+
 body{
     background-color: rgb(253, 230, 124);
     display: flex;
