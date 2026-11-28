@@ -11,6 +11,9 @@ export class Game {
         this.board = new Board(containerId);
         this.selectedPiece = null;
         this.selectedSquare = null;
+        
+        // Pamięć na potrzeby bicia w przelocie (en passant)
+        this.lastTwoStepPawn = null; 
 
         this.setupPieces();
         this.initListeners();
@@ -66,56 +69,75 @@ export class Game {
     }
 
     initListeners() {
-    this.board.squares.forEach((row, rowIndex) => {
-        row.forEach((square, colIndex) => {
-            square.element.addEventListener('click', () => {
-                
-                // 1. Jeśli nic nie jest zaznaczone, a klikamy pole z figurą -> ZAZNACZAMY
-                if (!this.selectedPiece && square.piece) {
-                    this.selectedPiece = square.piece;
-                    this.selectedSquare = square;
-                    square.element.style.backgroundColor = "yellow";
-                    console.log("Zaznaczono figurę!");
-                }
-                
-                // 2. TUTAJ WKŁADASZ SWÓJ KOD (gdy figura jest już zaznaczona i klikamy pole docelowe)
-                else if (this.selectedPiece) {
-                    // Sprawdzamy czy ruch jest legalny dla wybranej figury!
-                    if (this.selectedPiece.isValidMove(rowIndex, colIndex, this.board)) {
-                        
-                        // Jeśli pole docelowe zawiera figurę przeciwnika, "zbijamy" ją (czyszczymy HTML)
-                        if (square.piece) {
-                            square.element.innerHTML = "";
-                        }
-
-                        // Wykonaj ruch
-                        square.piece = this.selectedPiece;
-                        square.element.innerHTML = this.selectedPiece.render();
-                        
-                        this.selectedSquare.piece = null;
-                        this.selectedSquare.element.innerHTML = ""; 
-                        this.selectedSquare.element.style.backgroundColor = ""; 
-                        
-                        // Aktualizujemy współrzędne figury
-                        this.selectedPiece.x = colIndex;
-                        this.selectedPiece.y = rowIndex;
-                        
-                        // Resetujemy zaznaczenie
-                        this.selectedPiece = null;
-                        this.selectedSquare = null;
-                        
-                        console.log(`Poprawny ruch pionka na pole [${rowIndex}][${colIndex}]`);
-                    } else {
-                        console.log("Niedozwolony ruch!");
-                        // Opcjonalnie możesz zdjąć żółte tło z poprzedniego pola w razie błędu
-                        this.selectedSquare.element.style.backgroundColor = "";
-                        this.selectedPiece = null;
-                        this.selectedSquare = null;
+        this.board.squares.forEach((row, rowIndex) => {
+            row.forEach((square, colIndex) => {
+                square.element.addEventListener('click', () => {
+                    
+                    // Jeśli nic nie jest zaznaczone, a klikamy pole z figurą
+                    if (!this.selectedPiece && square.piece) {
+                        this.selectedPiece = square.piece;
+                        this.selectedSquare = square;
+                        square.element.style.backgroundColor = "yellow";
+                        console.log("Zaznaczono figurę!");
                     }
-                }
-                
+                    
+                    // Jeśli figura jest już zaznaczona i klikamy pole docelowe
+                    else if (this.selectedPiece) {
+                        
+                        // Sprawdzamy czy ruch jest legalny (przekazujemy stan lastTwoStepPawn dla pionków)
+                        if (this.selectedPiece.isValidMove(rowIndex, colIndex, this.board, this.lastTwoStepPawn)) {
+                            
+                            // Specjalna obsługa bicia w przelocie (en passant)
+                            if (this.selectedPiece.constructor.name === 'Pawn' && 
+                                this.selectedPiece.x !== colIndex && 
+                                !square.piece) {
+                                // Usuwamy pionek przeciwnika, który stał obok
+                                const capturedRow = this.selectedPiece.y;
+                                const capturedCol = colIndex;
+                                this.board.squares[capturedRow][capturedCol].piece = null;
+                                this.board.squares[capturedRow][capturedCol].element.innerHTML = "";
+                            }
+
+                            // Zwykłe bicie standardowej figury
+                            if (square.piece) {
+                                square.element.innerHTML = "";
+                            }
+
+                            // Wykonanie ruchu na planszy
+                            square.piece = this.selectedPiece;
+                            square.element.innerHTML = this.selectedPiece.render();
+                            
+                            // Wyczyszczenie starego pola
+                            this.selectedSquare.piece = null;
+                            this.selectedSquare.element.innerHTML = ""; 
+                            this.selectedSquare.element.style.backgroundColor = ""; 
+                            
+                            // Sprawdzamy czy to był ruch pionkiem o 2 pola (do zapamiętania na en passant)
+                            if (this.selectedPiece.constructor.name === 'Pawn' && Math.abs(rowIndex - this.selectedSquare.y) === 2) {
+                                this.lastTwoStepPawn = this.selectedPiece;
+                            } else {
+                                this.lastTwoStepPawn = null; // Resetujemy stan w przeciwnym razie
+                            }
+
+                            // Aktualizacja współrzędnych figury
+                            this.selectedPiece.x = colIndex;
+                            this.selectedPiece.y = rowIndex;
+                            
+                            // Reset zaznaczenia
+                            this.selectedPiece = null;
+                            this.selectedSquare = null;
+                            
+                            console.log(`Ruch wykonany pomyślnie na pole [${rowIndex}][${colIndex}]`);
+                        } else {
+                            console.log("Niedozwolony ruch!");
+                            // Odznaczamy pole w przypadku błędu
+                            this.selectedSquare.element.style.backgroundColor = "";
+                            this.selectedPiece = null;
+                            this.selectedSquare = null;
+                        }
+                    }
+                });
             });
         });
-    });
-}
+    }
 }
