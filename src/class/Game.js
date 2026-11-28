@@ -66,16 +66,29 @@ export class Game {
     }
 
     initListeners() {
-        this.board.squares.forEach((row, rowIndex) => {
-            row.forEach((square, colIndex) => {
-                square.element.addEventListener('click', () => {
-                    if (!this.selectedPiece && square.piece) {
-                        this.selectedPiece = square.piece;
-                        this.selectedSquare = square;
-                        square.element.style.backgroundColor = "yellow";
-                        console.log("Zaznaczono figurę!");
-                    }
-                    else if (this.selectedPiece) {
+    this.board.squares.forEach((row, rowIndex) => {
+        row.forEach((square, colIndex) => {
+            square.element.addEventListener('click', () => {
+                
+                // 1. Jeśli nic nie jest zaznaczone, a klikamy pole z figurą -> ZAZNACZAMY
+                if (!this.selectedPiece && square.piece) {
+                    this.selectedPiece = square.piece;
+                    this.selectedSquare = square;
+                    square.element.style.backgroundColor = "yellow";
+                    console.log("Zaznaczono figurę!");
+                }
+                
+                // 2. TUTAJ WKŁADASZ SWÓJ KOD (gdy figura jest już zaznaczona i klikamy pole docelowe)
+                else if (this.selectedPiece) {
+                    // Sprawdzamy czy ruch jest legalny dla wybranej figury!
+                    if (this.selectedPiece.isValidMove(rowIndex, colIndex, this.board)) {
+                        
+                        // Jeśli pole docelowe zawiera figurę przeciwnika, "zbijamy" ją (czyszczymy HTML)
+                        if (square.piece) {
+                            square.element.innerHTML = "";
+                        }
+
+                        // Wykonaj ruch
                         square.piece = this.selectedPiece;
                         square.element.innerHTML = this.selectedPiece.render();
                         
@@ -83,16 +96,26 @@ export class Game {
                         this.selectedSquare.element.innerHTML = ""; 
                         this.selectedSquare.element.style.backgroundColor = ""; 
                         
+                        // Aktualizujemy współrzędne figury
                         this.selectedPiece.x = colIndex;
                         this.selectedPiece.y = rowIndex;
                         
+                        // Resetujemy zaznaczenie
                         this.selectedPiece = null;
                         this.selectedSquare = null;
                         
-                        console.log(`Przesunięto na pole [${rowIndex}][${colIndex}]`);
+                        console.log(`Poprawny ruch pionka na pole [${rowIndex}][${colIndex}]`);
+                    } else {
+                        console.log("Niedozwolony ruch!");
+                        // Opcjonalnie możesz zdjąć żółte tło z poprzedniego pola w razie błędu
+                        this.selectedSquare.element.style.backgroundColor = "";
+                        this.selectedPiece = null;
+                        this.selectedSquare = null;
                     }
-                });
+                }
+                
             });
         });
-    }
+    });
+}
 }
