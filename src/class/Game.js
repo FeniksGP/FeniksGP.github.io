@@ -108,6 +108,9 @@ showValidMoves() {
 
                         // Najpierw czyścimy stare kropki ze wszystkich pól
                         this.clearDots();
+                        // --- DODAJ TEN LOG ---
+    console.log("Próba ruchu. Ostatni pionek o 2 pola:", this.lastTwoStepPawn);
+    console.log("Kliknięto pole:", rowIndex, colIndex);
 
                         if (this.selectedPiece.isValidMove(rowIndex, colIndex, this.board, this.lastTwoStepPawn)) {
 
