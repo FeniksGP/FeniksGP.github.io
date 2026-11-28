@@ -11,6 +11,11 @@ function startGame()
     const gameInstance = new Game('board');
 }
 
+function openSettings()
+{
+
+}
+
 function createSnowflake() {
     const snowflake = document.createElement("div");
     const wid =  parseInt(document.body.offsetWidth);
@@ -26,3 +31,4 @@ function createSnowflake() {
 setInterval(createSnowflake, 100);
 
 window.startGame = startGame;
+window.openSettings = openSettings;
