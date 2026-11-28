@@ -14,11 +14,6 @@ function startGame()
     game.style.display = "grid";
 }
 
-    let selectedPiece = null;
-    let selectedSquare = null;
-
-    let myBoard = new Board('board');
-
 let selectedPiece = null;
 let selectedSquare = null;
 
