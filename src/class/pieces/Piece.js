@@ -16,9 +16,11 @@
     move(){}//move a piece
 } */
 export class Piece {
-    constructor(x, y) {
+    constructor(x, y, color, image) {
         this.x = x;
         this.y = y;
+        this.color=color;
+        this.image=image;
     }
 render() 
     {

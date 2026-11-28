@@ -1,39 +1,46 @@
-/*import { Piece } from './Piece.js';
-
-export class Pawn extends Piece{
-    constructor(x, y,  color, image) { //anchor,
-        super(x, y, ); //anchor
-        this.color = color;
-        this.image = image;
-        this.piece.style.backgroundImage = "url('src/class/img/" + this.image + "')";
-    }
-    showMoves()
-    {
-        let moves = [];
-    }
-    move(){}
-    
-    render() {
-        return `<img src="${this.image}" style="width: 80%; height: 80%; object-fit: contain;">`;
-    }
-} */
-
-    import { Piece } from './Piece.js';
+import { Piece } from './Piece.js';
 
 export class Pawn extends Piece {
     constructor(x, y, color, image) {
-        super(x, y);
-        this.color = color;
-        this.image = image;
+        super(x, y, color, image);
     }
 
-    showMoves() {
-        let moves = [];
+    isValidMove(targetRow, targetCol, board) {
+        // Określamy kierunek ruchu w zależności od koloru (białe idą w górę planszy czyli wiersz -1, czarne w dół czyli +1)
+        const direction = this.color === 'white' ? -1 : 1;
+        const startRow = this.color === 'white' ? 6 : 1;
+
+        const rowDiff = targetRow - this.y;
+        const colDiff = targetCol - this.x;
+
+        const targetSquare = board.squares[targetRow][targetCol];
+
+        // 1. Ruch w przód (bez bicia)
+        if (colDiff === 0) {
+            // Ruch o 1 pole w przód
+            if (rowDiff === direction && !targetSquare.piece) {
+                return true;
+            }
+            // Ruch o 2 pola w przód z pozycji startowej
+            if (this.y === startRow && rowDiff === direction * 2 && !targetSquare.piece) {
+                // Sprawdzamy czy pole po drodze też jest puste
+                const intermediateRow = this.y + direction;
+                if (!board.squares[intermediateRow][this.x].piece) {
+                    return true;
+                }
+            }
+        }
+
+        // 2. Bicie po skosie (o 1 pole w bok i 1 w przód)
+        if (Math.abs(colDiff) === 1 && rowDiff === direction) {
+            if (targetSquare.piece && targetSquare.piece.color !== this.color) {
+                return true;
+            }
+        }
+
+        return false;
     }
-    
+
+    showMoves() {}
     move() {}
-    
-    render() {
-        return `<img src="${this.image}" style="width: 80%; height: 80%; object-fit: contain;">`;
-    }
 }
