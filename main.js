@@ -1,4 +1,5 @@
 import { Board } from './src/class/Board.js';
+import { Game } from './src/class/Game.js';
 
 function startGame()
 {
