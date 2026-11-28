@@ -44,4 +44,14 @@ body{
 
 .menu-button{
     color: var(--primary-color);
+    background-color: var(--primary-accent);
+    width: 150px;
+    height: 40px;
+    font-size: 20px;
+    border: black solid 1px;
+    border-radius: 10px;
+}
+
+.menu-button:hover{
+    background-color: var(--secondary-color);
 }
