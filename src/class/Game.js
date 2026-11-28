@@ -69,103 +69,104 @@ export class Game {
     }
 
     // Pokazywanie kropek/podpowiedzi na legalnych polach
-showValidMoves() {
-    this.board.squares.forEach((row, rowIndex) => {
-        row.forEach((colIndex, square) => { // upewnij się, że masz poprawną strukturę pętli
-            // iterujemy po wszystkich polach planszy
-        });
-    });
-}
-
-   initListeners() {
-    this.board.squares.forEach((row, rowIndex) => {
-        row.forEach((square, colIndex) => {
-            square.element.addEventListener('click', () => {
-                
-                // 1. Klikamy, żeby zaznaczyć figurę
-                if (!this.selectedPiece && square.piece) {
-                    this.selectedPiece = square.piece;
-                    this.selectedSquare = square;
-                    square.element.style.backgroundColor = "yellow"; // Zaznaczenie wybranej figury
-
-                    // --- SPRAWDZAMY WSZYSTKIE POLA I DODAJEMY KROPKI ---
-                    this.board.squares.forEach((rRow, rIndex) => {
-                        rRow.forEach((targetSquare, cIndex) => {
-                            if (this.selectedPiece.isValidMove(rIndex, cIndex, this.board, this.lastTwoStepPawn)) {
-                                // Tworzymy kropkę lub znacznik na wolnym/bitym polu
-                                const dot = document.createElement('div');
-                                dot.classList.add('move-dot');
-                                targetSquare.element.appendChild(dot);
-                            }
-                        });
-                    });
-                }
-                
-                // 2. Klikamy drugie pole (ruch lub zmiana zaznaczenia)
-                else if (this.selectedPiece) {
-                    
-                    // Najpierw czyścimy stare kropki ze wszystkich pól
-                    this.clearDots();
-
-                    if (this.selectedPiece.isValidMove(rowIndex, colIndex, this.board, this.lastTwoStepPawn)) {
-                        
-                        // Bicie w przelocie (en passant)
-                        if (this.selectedPiece.constructor.name === 'Pawn' && 
-                            this.selectedPiece.x !== colIndex && 
-                            !square.piece) {
-                            const capturedRow = this.selectedPiece.y;
-                            const capturedCol = colIndex;
-                            this.board.squares[capturedRow][capturedCol].piece = null;
-                            this.board.squares[capturedRow][capturedCol].element.innerHTML = "";
-                        }
-
-                        // Zwykłe bicie
-                        if (square.piece) {
-                            square.element.innerHTML = "";
-                        }
-
-                        // Przeniesienie figury
-                        square.piece = this.selectedPiece;
-                        square.element.innerHTML = this.selectedPiece.render();
-                        
-                        this.selectedSquare.piece = null;
-                        this.selectedSquare.element.innerHTML = ""; 
-                        this.selectedSquare.element.style.backgroundColor = ""; 
-                        
-                        // Zapisanie skoku o 2 pola (do en passant)
-                        if (this.selectedPiece.constructor.name === 'Pawn' && Math.abs(rowIndex - this.selectedSquare.y) === 2) {
-                            this.lastTwoStepPawn = this.selectedPiece;
-                        } else {
-                            this.lastTwoStepPawn = null;
-                        }
-
-                        this.selectedPiece.x = colIndex;
-                        this.selectedPiece.y = rowIndex;
-                        
-                        this.selectedPiece = null;
-                        this.selectedSquare = null;
-                        
-                        console.log("Ruch wykonany!");
-                    } else {
-                        // Jeśli kliknięto nielegalne pole lub puste miejsce, odznaczamy
-                        this.selectedSquare.element.style.backgroundColor = "";
-                        this.selectedPiece = null;
-                        this.selectedSquare = null;
-                        console.log("Anulowano zaznaczenie.");
-                    }
-                }
+    showValidMoves() {
+        this.board.squares.forEach((row, rowIndex) => {
+            row.forEach((colIndex, square) => {
+                // iterujemy po wszystkich polach planszy
             });
         });
-    });
-}
+    }
 
-// Pomocnicza metoda do usuwania kropek z planszy
-clearDots() {
-    this.board.squares.forEach(row => {
-        row.forEach(square => {
-            const dots = square.element.querySelectorAll('.move-dot');
-            dots.forEach(dot => dot.remove());
+    initListeners() {
+        this.board.squares.forEach((row, rowIndex) => {
+            row.forEach((square, colIndex) => {
+                square.element.addEventListener('click', () => {
+                    
+                    // 1. Klikamy, żeby zaznaczyć figurę
+                    if (!this.selectedPiece && square.piece) {
+                        this.selectedPiece = square.piece;
+                        this.selectedSquare = square;
+                        square.element.style.backgroundColor = "yellow"; // Zaznaczenie wybranej figury
+
+                        // --- SPRAWDZAMY WSZYSTKIE POLA I DODAJEMY KROPKI ---
+                        this.board.squares.forEach((rRow, rIndex) => {
+                            rRow.forEach((targetSquare, cIndex) => {
+                                if (this.selectedPiece.isValidMove(rIndex, cIndex, this.board, this.lastTwoStepPawn)) {
+                                    // Tworzymy kropkę lub znacznik na wolnym/bitym polu
+                                    const dot = document.createElement('div');
+                                    dot.classList.add('move-dot');
+                                    targetSquare.element.appendChild(dot);
+                                }
+                            });
+                        });
+                    }
+                    
+                    // 2. Klikamy drugie pole (ruch lub zmiana zaznaczenia)
+                    else if (this.selectedPiece) {
+                        
+                        // Najpierw czyścimy stare kropki ze wszystkich pól
+                        this.clearDots();
+
+                        if (this.selectedPiece.isValidMove(rowIndex, colIndex, this.board, this.lastTwoStepPawn)) {
+                            
+                            // Bicie w przelocie (en passant)
+                            if (this.selectedPiece.constructor.name === 'Pawn' && 
+                                this.selectedPiece.x !== colIndex && 
+                                !square.piece) {
+                                const capturedRow = this.selectedPiece.y;
+                                const capturedCol = colIndex;
+                                this.board.squares[capturedRow][capturedCol].piece = null;
+                                this.board.squares[capturedRow][capturedCol].element.innerHTML = "";
+                            }
+
+                            // Zwykłe bicie
+                            if (square.piece) {
+                                square.element.innerHTML = "";
+                            }
+
+                            // Przeniesienie figury
+                            square.piece = this.selectedPiece;
+                            square.element.innerHTML = this.selectedPiece.render();
+                            
+                            this.selectedSquare.piece = null;
+                            this.selectedSquare.element.innerHTML = ""; 
+                            this.selectedSquare.element.style.backgroundColor = ""; 
+                            
+                            // Najpierw aktualizujemy współrzędne figury na planszy
+                            this.selectedPiece.x = colIndex;
+                            this.selectedPiece.y = rowIndex;
+
+                            // Następnie sprawdzamy czy to był skok o 2 pola (do en passant)
+                            if (this.selectedPiece.constructor.name === 'Pawn' && Math.abs(rowIndex - this.selectedSquare.y) === 2) {
+                                this.lastTwoStepPawn = this.selectedPiece;
+                            } else {
+                                this.lastTwoStepPawn = null;
+                            }
+                            
+                            this.selectedPiece = null;
+                            this.selectedSquare = null;
+                            
+                            console.log("Ruch wykonany!");
+                        } else {
+                            // Jeśli kliknięto nielegalne pole lub puste miejsce, odznaczamy
+                            this.selectedSquare.element.style.backgroundColor = "";
+                            this.selectedPiece = null;
+                            this.selectedSquare = null;
+                            console.log("Anulowano zaznaczenie.");
+                        }
+                    }
+                });
+            });
         });
-    });
-}
+    }
+
+    // Pomocnicza metoda do usuwania kropek z planszy
+    clearDots() {
+        this.board.squares.forEach(row => {
+            row.forEach(square => {
+                const dots = square.element.querySelectorAll('.move-dot');
+                dots.forEach(dot => dot.remove());
+            });
+        });
+    }
 }
