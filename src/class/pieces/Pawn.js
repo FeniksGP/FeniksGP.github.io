@@ -27,15 +27,16 @@ export class Pawn extends Piece {
             }
         }
 
-        // 2. Standardowe bicie po skosie
+        // 2. Bicie po skosie (standardowe lub en passant)
         if (Math.abs(colDiff) === 1 && rowDiff === direction) {
+            
+            // A) Standardowe bicie (na polu stoi figura przeciwnika)
             if (targetSquare.piece && targetSquare.piece.color !== this.color) {
                 return true;
             }
 
-            // 3. BICIE W PRZELOCIE (EN PASSANT)
+            // B) Bicie w przelocie (en passant) - pole jest puste, ale pasuje lastTwoStepPawn
             if (!targetSquare.piece && lastTwoStepPawn) {
-                // Sprawdzamy czy obok nas stoi pionek, który wykonał skok o 2 pola w poprzedniej turze
                 if (lastTwoStepPawn.color !== this.color &&
                     lastTwoStepPawn.y === this.y &&
                     lastTwoStepPawn.x === targetCol) {
