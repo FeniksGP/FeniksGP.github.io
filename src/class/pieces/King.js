@@ -1,9 +1,36 @@
 import { Piece } from './Piece.js';
 
+// Pomocnicza funkcja sprawdzająca, czy pole (row, col) jest atakowane przez dany kolor
+function isSquareAttacked(row, col, board, attackerColor) {
+    for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+            const piece = board.squares[r][c].piece;
+            if (piece && piece.color === attackerColor) {
+                // Specjalne sprawdzenie dla pionka (bo bije po skosie, nawet gdy pole jest puste)
+                if (piece.constructor.name === 'Pawn') {
+                    const direction = piece.color === 'white' ? -1 : 1;
+                    const rowDiff = row - piece.y;
+                    const colDiff = Math.abs(col - piece.x);
+                    if (rowDiff === direction && colDiff === 1) {
+                        return true;
+                    }
+                } 
+                // Dla pozostałych figur pytamy o ich isValidMove
+                else {
+                    if (piece.isValidMove(row, col, board, null)) {
+                        return true;
+                    }
+                }
+            }
+        }
+    }
+    return false;
+}
+
 export class King extends Piece {
     constructor(x, y, color, image) {
         super(x, y, color, image);
-        this.hasMoved = false;
+        this.hasMoved = false; // Flaga niezbędna do roszady
     }
 
     isValidMove(targetRow, targetCol, board) {
@@ -11,13 +38,13 @@ export class King extends Piece {
         const colDiff = Math.abs(targetCol - this.x);
         const opponentColor = this.color === 'white' ? 'black' : 'white';
 
-        // 1. Zwykły ruch króla (o 1 pole w dowolnym kierunku)
+        // 1. Zwykły ruch króla: o 1 pole w dowolnym kierunku
         if (rowDiff <= 1 && colDiff <= 1) {
             if (rowDiff === 0 && colDiff === 0) return false;
 
             const targetSquare = board.squares[targetRow][targetCol];
             if (!targetSquare.piece || targetSquare.piece.color !== this.color) {
-                // Sprawdzamy, czy pole docelowe nie jest atakowane (król nie może wejść w szach)
+                // Król nie może wejść na pole atakowane przez przeciwnika
                 if (isSquareAttacked(targetRow, targetCol, board, opponentColor)) {
                     return false;
                 }
@@ -25,18 +52,16 @@ export class King extends Piece {
             }
         }
 
-        // 2. ROSZADA (Castling)
-        // Król nie ruszył się i rusza się o 2 pola w poziomie w tym samym rzędzie
+        // 2. Roszada (Castling)
         if (!this.hasMoved && rowDiff === 0 && colDiff === 2) {
-            // Król nie może robić roszady, jeśli aktualnie jest w szachu!
+            // Król nie może robić roszady, jeśli aktualnie jest w szachu
             if (isSquareAttacked(this.y, this.x, board, opponentColor)) {
                 return false;
             }
 
-            const rookCol = targetCol > this.x ? 7 : 0; // Wieża po prawej (7) lub po lewej (0)
+            const rookCol = targetCol > this.x ? 7 : 0; 
             const rookSquare = board.squares[this.y][rookCol];
 
-            // Sprawdzamy, czy na odpowiedniej pozycji stoi wieża i czy się nie ruszyła
             if (rookSquare.piece && 
                 rookSquare.piece.constructor.name === 'Rook' && 
                 !rookSquare.piece.hasMoved) {
@@ -47,7 +72,7 @@ export class King extends Piece {
 
                 while (currentCol !== rookCol) {
                     if (board.squares[this.y][currentCol].piece !== null) {
-                        return false; // Przeszkoda między królem a wieżą
+                        return false; 
                     }
                     currentCol += step;
                 }
@@ -55,26 +80,26 @@ export class King extends Piece {
                 // Sprawdzamy, czy pole, przez które król "przechodzi", nie jest bite
                 const passingCol = this.x + step;
                 if (isSquareAttacked(this.y, passingCol, board, opponentColor)) {
-                    return false; // Pole pośrednie jest atakowane!
+                    return false; 
                 }
 
                 // Sprawdzamy pole docelowe króla
                 if (isSquareAttacked(targetRow, targetCol, board, opponentColor)) {
-                    return false; // Pole docelowe jest atakowane!
+                    return false; 
                 }
 
-                return true; // Wszystkie warunki roszady spełnione!
+                return true; 
             }
         }
 
         return false;
     }
 
+    // Metoda wywoływana automatycznie przez Game.js po wykonaniu ruchu
     afterMove(targetRow, targetCol, board) {
         this.hasMoved = true;
 
-        // --- DODATEK DO ROSZADY: Fizyczne przestawienie wieży ---
-        // Jeśli ruch był roszadą (przesunięcie o 2 pola w poziomie)
+        // Jeśli wykonano roszadę (przesunięcie króla o 2 pola), fizycznie przesuwamy wieżę
         const colDiff = Math.abs(targetCol - this.x);
         if (colDiff === 2) {
             const isKingside = targetCol > this.x;
@@ -84,7 +109,6 @@ export class King extends Piece {
             const rookSquareOld = board.squares[this.y][rookOldCol];
             const rookSquareNew = board.squares[this.y][rookNewCol];
 
-            // Przenosimy wieżę
             const rook = rookSquareOld.piece;
             rookSquareOld.piece = null;
             rookSquareOld.element.innerHTML = "";
