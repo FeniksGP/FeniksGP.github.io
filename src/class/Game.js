@@ -304,7 +304,7 @@ export class Game {
             scoreElement.style.color = "#2e7d32"; // Delikatna zieleń dla białych
         } else if (diff < 0) {
             scoreElement.innerText = `Czarne z przodu: +${Math.abs(diff)} pkt`;
-            scoreElement.style.color = "#c62828"; // Delikatna czerwień dla czarnych
+            scoreElement.style.color = "#ff5d5d"; // Delikatna czerwień dla czarnych
         } else {
             scoreElement.innerText = `Bilans: Równowaga (0)`;
             scoreElement.style.color = "#333";
