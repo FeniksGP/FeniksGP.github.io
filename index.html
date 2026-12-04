@@ -1,28 +1,27 @@
 <!DOCTYPE html>
-<html lang="pl">
-<head>
-    <meta charset="UTF-8">
-    <meta name="chesssite" content="width=device-width, initial-scale=1.0">
-    <title>chesssite</title>
-    <link rel="stylesheet" href="style.css">
-</head>
-<body>
-<script type="module" src="main.js"></script>
-<div class="game-container">
-    <div class="game">
-      <div id="menu">
-         <button onclick="startGame()" class="menu-button">Play 1 vs 1</button>
-         <button onclick="openSettings()" class="menu-button">Settings</button>
-      </div>
-    <div id="board"></div>
-    </div>
-</div>
-<!-- Okienko wyboru figury do promocji pionka -->
-    <div id="promotion-modal" class="modal hidden">
-        <div class="modal-content">
-            <h3>Wybierz figurę do promocji:</h3>
-            <div id="promotion-options" class="promotion-options"></div>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="EnChess" content="width=device-width, initial-scale=1.0">
+        <title>EnChess</title>
+        <link rel="stylesheet" href="style.css">
+        <link rel="icon" type="image/x-icon" href="/src/class/img/favicon.ico">
+        <script type="module" src="main.js"></script>
+    </head>
+    <body>
+        <div class="game-container">
+            <div id="menu">
+                <button onclick="startGame()" class="menu-button">Play</button>
+                <button onclick="openSettings()" class="menu-button">Settings</button>
+            </div>
+            <div id="board"></div>
         </div>
-    </div>
-</body>
+        <!-- Okienko wyboru figury do promocji pionka -->
+        <div id="promotion-modal" class="modal hidden">
+            <div class="modal-content">
+                <h3>Wybierz figurę do promocji:</h3>
+                <div id="promotion-options" class="promotion-options"></div>
+            </div>
+        </div>
+    </body>
 </html>

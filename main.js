@@ -4,11 +4,11 @@ import { Game } from './src/class/Game.js';
 function startGame()
 {
     let menu = document.getElementById("menu");
-    let game = document.getElementById("board");
+    let board = document.getElementById("board");
     menu.style.display = "none";
-    game.style.display = "grid";
+    board.style.display = "grid";
 
-    const gameInstance = new Game('board');
+    const gameInstance = new Game(board);
 }
 
 function openSettings()
@@ -25,9 +25,10 @@ function createSnowflake() {
     snowflake.innerText = "❄️";
     document.body.appendChild(snowflake);
     snowflake.addEventListener("animationend", () => {
-        snowflake.remove();
+        snowflake.remove();//later maybe not remove but loop animation so we can control quantity of snopwflakes
     });
 }
+
 setInterval(createSnowflake, 100);
 
 window.startGame = startGame;

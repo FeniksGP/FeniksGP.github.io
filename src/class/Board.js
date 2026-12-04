@@ -4,8 +4,8 @@ import { Pawn } from './pieces/Pawn.js';
 export class Board {
     constructor(containerId) {
         
-        this.container = document.getElementById(containerId);
-        this.squares = []; 
+        this.container = containerId;
+        this.squares = [];
         
         this.createBoard();
     }
