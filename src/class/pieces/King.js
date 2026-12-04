@@ -1,5 +1,5 @@
 import { Piece } from './Piece.js';
-
+import { isSquareAttacked } from '../CheckRules.js'; 
 // Pomocnicza funkcja sprawdzająca, czy pole (row, col) jest atakowane przez dany kolor
 function isSquareAttacked(row, col, board, attackerColor) {
     for (let r = 0; r < 8; r++) {
