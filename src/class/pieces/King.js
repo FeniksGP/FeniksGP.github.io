@@ -1,31 +1,5 @@
 import { Piece } from './Piece.js';
 import { isSquareAttacked } from '../CheckRules.js'; 
-// Pomocnicza funkcja sprawdzająca, czy pole (row, col) jest atakowane przez dany kolor
-function isSquareAttacked(row, col, board, attackerColor) {
-    for (let r = 0; r < 8; r++) {
-        for (let c = 0; c < 8; c++) {
-            const piece = board.squares[r][c].piece;
-            if (piece && piece.color === attackerColor) {
-                // Specjalne sprawdzenie dla pionka (bije po skosie, nawet gdy pole jest puste)
-                if (piece.constructor.name === 'Pawn') {
-                    const direction = piece.color === 'white' ? -1 : 1;
-                    const rowDiff = row - piece.y;
-                    const colDiff = Math.abs(col - piece.x);
-                    if (rowDiff === direction && colDiff === 1) {
-                        return true;
-                    }
-                } 
-                // Dla pozostałych figur pytamy o ich isValidMove
-                else {
-                    if (piece.isValidMove(row, col, board, null)) {
-                        return true;
-                    }
-                }
-            }
-        }
-    }
-    return false;
-}
 
 export class King extends Piece {
     constructor(x, y, color, image) {
@@ -97,7 +71,7 @@ export class King extends Piece {
     }
 
     // Metoda wywoływana automatycznie przez Game.js po wykonaniu ruchu
-   afterMove(targetRow, targetCol, board) {
+    afterMove(targetRow, targetCol, board) {
         this.hasMoved = true;
         console.log("Król wykonał ruch. Jego nowa kolumna (this.x):", this.x);
 
