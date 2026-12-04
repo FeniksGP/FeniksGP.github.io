@@ -4,14 +4,24 @@ import { Game } from './src/class/Game.js';
 function startGame()
 {
     let menu = document.getElementById("menu");
+    let chessWrapper = document.querySelector(".chess-wrapper"); // Nasz nowy brązowy kontener
     let board = document.getElementById("board");
+
+    // Ukrywamy menu
     menu.style.display = "none";
+    
+    // Odkrywamy kontener z ramką (C, P, D)
+    chessWrapper.style.display = "block"; 
+    
+    // Uruchamiamy szachownicę (grid)
     board.style.display = "grid";
 
+    // Tworzymy instancję gry
     const gameInstance = new Game(board);
+    
+    // Pokazujemy też div z bilansem punktowym na dole
     document.getElementById('material-score').style.display = 'block';
 }
-
 function openSettings()
 {
 
