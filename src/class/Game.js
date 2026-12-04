@@ -1,14 +1,15 @@
 import { Board } from './Board.js';
-import { Pawn } from './pieces/Pawn.js';
-import { Rook } from './pieces/Rook.js';
-import { Knight } from './pieces/Knight.js';
-import { Bishop } from './pieces/Bishop.js';
+import { StandardPosition } from './StandardPosition.js';
 import { Queen } from './pieces/Queen.js';
-import { King } from './pieces/King.js';
+import { Rook } from './pieces/Rook.js';
+import { Bishop } from './pieces/Bishop.js';
+import { Knight } from './pieces/Knight.js';
 
 export class Game {
-    constructor(containerId) {
+    constructor(containerId, positionStrategy = new StandardPosition()) {
         this.board = new Board(containerId);
+        this.positionStrategy = positionStrategy; // Pozwala wstrzyknąć dowolny układ początkowy
+        
         this.selectedPiece = null;
         this.selectedSquare = null;
         this.selectedRow = null;
@@ -21,49 +22,17 @@ export class Game {
         this.initListeners();
     }
 
-    getPieceLetter(PieceClass) {
-        const name = PieceClass.name.toLowerCase();
-        if (name === 'knight') return 'n';
-        if (name === 'rook') return 'r';
-        if (name === 'bishop') return 'b';
-        if (name === 'queen') return 'q';
-        if (name === 'king') return 'k';
-        return 'p';
-    }
+    setupPieces() {
+        // Gra pobiera listę figur i współrzędnych bezpośrednio z wybranej strategii (np. StandardPosition)
+        const pieces = this.positionStrategy.getInitialPieces();
 
-    setupRow(rowIdx, color, pieceClasses, filePrefix) {
-        for (let colIdx = 0; colIdx < 8; colIdx++) {
-            let PieceClass = pieceClasses[colIdx];
-            let imgName = filePrefix + this.getPieceLetter(PieceClass) + '.png';
-            
-            let piece = new PieceClass(colIdx, rowIdx, color, `src/class/img/${imgName}`);
-            let square = this.board.squares[rowIdx][colIdx];
+        pieces.forEach(p => {
+            let piece = new p.PieceClass(p.x, p.y, p.color, p.image);
+            let square = this.board.squares[p.y][p.x];
             
             square.piece = piece;
             square.element.innerHTML = piece.render();
-        }
-    }
-
-    setupPieces() {
-        const backRowPieces = [Rook, Knight, Bishop, Queen, King, Bishop, Knight, Rook];
-
-        this.setupRow(0, 'black', backRowPieces, 'b');
-
-        for (let col = 0; col < 8; col++) {
-            let blackPawn = new Pawn(col, 1, 'black', 'src/class/img/bp.png');
-            let square = this.board.squares[1][col];
-            square.piece = blackPawn;
-            square.element.innerHTML = blackPawn.render();
-        }
-
-        for (let col = 0; col < 8; col++) {
-            let whitePawn = new Pawn(col, 6, 'white', 'src/class/img/wp.png');
-            let square = this.board.squares[6][col];
-            square.piece = whitePawn;
-            square.element.innerHTML = whitePawn.render();
-        }
-
-        this.setupRow(7, 'white', backRowPieces, 'w');
+        });
     }
 
     initListeners() {
@@ -98,10 +67,9 @@ export class Game {
 
                         if (this.selectedPiece.isValidMove(rowIndex, colIndex, this.board, this.lastTwoStepPawn)) {
                             
-                            // Bicie w przelocie (en passant)
-                            if (this.selectedPiece.constructor.name === 'Pawn' && 
-                                this.selectedPiece.x !== colIndex && 
-                                !square.piece) {
+                            // Bicie w przelocie (en passant) - obsługa delegowana do metody figury
+                            if (typeof this.selectedPiece.isEnPassantMove === 'function' && 
+                                this.selectedPiece.isEnPassantMove(colIndex, square)) {
                                 const capturedRow = this.selectedPiece.y;
                                 const capturedCol = colIndex;
                                 this.board.squares[capturedRow][capturedCol].piece = null;
@@ -121,26 +89,24 @@ export class Game {
                             this.selectedSquare.element.innerHTML = ""; 
                             this.selectedSquare.element.style.backgroundColor = ""; 
                             
-                            // Zapisanie skoku o 2 pola
-                            if (this.selectedPiece.constructor.name === 'Pawn' && Math.abs(rowIndex - this.selectedRow) === 2) {
-                                this.lastTwoStepPawn = this.selectedPiece;
+                            // Zapisanie skoku o 2 pola - delegowane do figury
+                            if (typeof this.selectedPiece.afterMove === 'function') {
+                                this.lastTwoStepPawn = this.selectedPiece.afterMove(rowIndex);
                             } else {
                                 this.lastTwoStepPawn = null;
                             }
 
-                            // Aktualizacja współrzędnych
+                            // Aktualizacja współrzędnych figury
                             this.selectedPiece.x = colIndex;
                             this.selectedPiece.y = rowIndex;
 
-                            // --- SPRAWDZENIE PROMOCJI PIONKA ---
-                            const isPawn = this.selectedPiece.constructor.name === 'Pawn';
-                            const reachedEnd = (this.selectedPiece.color === 'white' && rowIndex === 0) ||
-                                               (this.selectedPiece.color === 'black' && rowIndex === 7);
-
-                            if (isPawn && reachedEnd) {
+                            // Sprawdzenie promocji pionka - delegowane do figury
+                            if (typeof this.selectedPiece.canPromote === 'function' && 
+                                this.selectedPiece.canPromote(rowIndex)) {
                                 this.handlePromotion(square, rowIndex, colIndex, this.selectedPiece.color);
                             }
                             
+                            // Reset zaznaczenia
                             this.selectedPiece = null;
                             this.selectedSquare = null;
                             this.selectedRow = null;
