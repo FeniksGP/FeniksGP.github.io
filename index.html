@@ -14,7 +14,17 @@
                 <button onclick="startGame()" class="menu-button">Play</button>
                 <button onclick="openSettings()" class="menu-button">Settings</button>
             </div>
-            <div id="board"></div>
+
+//szachownica
+        <div class="chess-wrapper" style="width: 400px; margin: 0 auto;">
+                <div id="board"></div>
+                <div id="material-score" style="width: 100%; background-color: #f0f0f0; text-align: center; padding: 8px; font-weight: bold; font-family: sans-serif; box-sizing: border-box; border: 1px solid #ccc; border-top: none;">
+                    Bilans: Równowaga (0)
+                </div>
+            </div>
+            
+
+
         </div>
         <!-- Okienko wyboru figury do promocji pionka -->
         <div id="promotion-modal" class="modal hidden">

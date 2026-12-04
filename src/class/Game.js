@@ -265,4 +265,50 @@ export class Game {
             });
         });
     }
+    updateMaterialScore() {
+    const values = {
+        'Pawn': 1,
+        'Knight': 3,
+        'Bishop': 3,
+        'Rook': 5,
+        'Queen': 9,
+        'King': 0
+    };
+
+    let whiteScore = 0;
+    let blackScore = 0;
+
+    // Przeszukujemy całą planszę i liczymy punkty
+    this.board.squares.forEach(row => {
+        row.forEach(square => {
+            if (square.piece) {
+                const pieceName = square.piece.constructor.name;
+                const points = values[pieceName] || 0;
+                
+                if (square.piece.color === 'white') {
+                    whiteScore += points;
+                } else {
+                    blackScore += points;
+                }
+            }
+        });
+    });
+
+    // Obliczamy różnicę z perspektywy białych (lub ogólną)
+    const diff = whiteScore - blackScore;
+    const scoreElement = document.getElementById('material-score');
+    
+    if (scoreElement) {
+        if (diff > 0) {
+            scoreElement.innerText = `Białe z przodu: +${diff} pkt`;
+            scoreElement.style.color = "#2e7d32"; // Delikatna zieleń dla białych
+        } else if (diff < 0) {
+            scoreElement.innerText = `Czarne z przodu: +${Math.abs(diff)} pkt`;
+            scoreElement.style.color = "#c62828"; // Delikatna czerwień dla czarnych
+        } else {
+            scoreElement.innerText = `Bilans: Równowaga (0)`;
+            scoreElement.style.color = "#333";
+        }
+    }
+}
 }
