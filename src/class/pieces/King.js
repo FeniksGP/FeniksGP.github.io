@@ -6,7 +6,7 @@ function isSquareAttacked(row, col, board, attackerColor) {
         for (let c = 0; c < 8; c++) {
             const piece = board.squares[r][c].piece;
             if (piece && piece.color === attackerColor) {
-                // Specjalne sprawdzenie dla pionka (bo bije po skosie, nawet gdy pole jest puste)
+                // Specjalne sprawdzenie dla pionka (bije po skosie, nawet gdy pole jest puste)
                 if (piece.constructor.name === 'Pawn') {
                     const direction = piece.color === 'white' ? -1 : 1;
                     const rowDiff = row - piece.y;
@@ -62,6 +62,7 @@ export class King extends Piece {
             const rookCol = targetCol > this.x ? 7 : 0; 
             const rookSquare = board.squares[this.y][rookCol];
 
+            // Sprawdzamy czy na pozycji wieży stoi wieża i czy się nie ruszyła
             if (rookSquare.piece && 
                 rookSquare.piece.constructor.name === 'Rook' && 
                 !rookSquare.piece.hasMoved) {
@@ -99,25 +100,26 @@ export class King extends Piece {
     afterMove(targetRow, targetCol, board) {
         this.hasMoved = true;
 
-        // Jeśli wykonano roszadę (przesunięcie króla o 2 pola), fizycznie przesuwamy wieżę
-        const colDiff = Math.abs(targetCol - this.x);
-        if (colDiff === 2) {
-            const isKingside = targetCol > this.x;
+        // Jeśli król wykonał ruch roszady (wylądował na kolumnie 6 - krótka, lub 2 - długa)
+        if (this.x === 6 || this.x === 2) {
+            const isKingside = this.x === 6;
             const rookOldCol = isKingside ? 7 : 0;
-            const rookNewCol = isKingside ? targetCol - 1 : targetCol + 1;
+            const rookNewCol = isKingside ? 5 : 3; // Nowa pozycja wieży obok króla
 
             const rookSquareOld = board.squares[this.y][rookOldCol];
             const rookSquareNew = board.squares[this.y][rookNewCol];
 
             const rook = rookSquareOld.piece;
-            rookSquareOld.piece = null;
-            rookSquareOld.element.innerHTML = "";
+            if (rook) {
+                rookSquareOld.piece = null;
+                rookSquareOld.element.innerHTML = "";
 
-            rookSquareNew.piece = rook;
-            rookSquareNew.element.innerHTML = rook.render();
-            rook.x = rookNewCol;
-            rook.y = this.y;
-            rook.hasMoved = true;
+                rookSquareNew.piece = rook;
+                rookSquareNew.element.innerHTML = rook.render();
+                rook.x = rookNewCol;
+                rook.y = this.y;
+                rook.hasMoved = true; // Wieża też zaznacza, że wykonała ruch
+            }
         }
 
         return null;
