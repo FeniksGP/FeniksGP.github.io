@@ -97,14 +97,16 @@ export class King extends Piece {
     }
 
     // Metoda wywoływana automatycznie przez Game.js po wykonaniu ruchu
-    afterMove(targetRow, targetCol, board) {
+   afterMove(targetRow, targetCol, board) {
         this.hasMoved = true;
+        console.log("Król wykonał ruch. Jego nowa kolumna (this.x):", this.x);
 
-        // Jeśli król wykonał ruch roszady (wylądował na kolumnie 6 - krótka, lub 2 - długa)
+        // Jeśli król wykonał ruch roszady
         if (this.x === 6 || this.x === 2) {
+            console.log("Wykryto warunek roszady! Przesuwam wieżę...");
             const isKingside = this.x === 6;
             const rookOldCol = isKingside ? 7 : 0;
-            const rookNewCol = isKingside ? 5 : 3; // Nowa pozycja wieży obok króla
+            const rookNewCol = isKingside ? 5 : 3;
 
             const rookSquareOld = board.squares[this.y][rookOldCol];
             const rookSquareNew = board.squares[this.y][rookNewCol];
@@ -118,7 +120,10 @@ export class King extends Piece {
                 rookSquareNew.element.innerHTML = rook.render();
                 rook.x = rookNewCol;
                 rook.y = this.y;
-                rook.hasMoved = true; // Wieża też zaznacza, że wykonała ruch
+                rook.hasMoved = true;
+                console.log("Wieża została pomyślnie przestawiona!");
+            } else {
+                console.log("BŁĄD: Nie znaleziono wieży na starej pozycji:", rookOldCol);
             }
         }
 
