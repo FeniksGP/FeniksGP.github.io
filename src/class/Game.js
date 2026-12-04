@@ -81,7 +81,12 @@ export class Game {
                                 square.element.innerHTML = "";
                             }
 
-                            // Przeniesienie figury
+                            // Aktualizacja współrzędnych figury przed wywołaniem afterMove,
+                            // żeby figura (np. Król przy roszadzie) wiedziała, na jakiej nowej pozycji się znajduje
+                            this.selectedPiece.x = colIndex;
+                            this.selectedPiece.y = rowIndex;
+
+                            // Przeniesienie figury na planszy wizualnej i logicznej
                             square.piece = this.selectedPiece;
                             square.element.innerHTML = this.selectedPiece.render();
                             
@@ -89,16 +94,12 @@ export class Game {
                             this.selectedSquare.element.innerHTML = ""; 
                             this.selectedSquare.element.style.backgroundColor = ""; 
                             
-                            // Zapisanie skoku o 2 pola - delegowane do figury
+                            // Wywołanie afterMove z pełnym kontekstem (rząd, kolumna, plansza) dla roszady, wieży i pionków
                             if (typeof this.selectedPiece.afterMove === 'function') {
-                                this.lastTwoStepPawn = this.selectedPiece.afterMove(rowIndex);
+                                this.lastTwoStepPawn = this.selectedPiece.afterMove(rowIndex, colIndex, this.board);
                             } else {
                                 this.lastTwoStepPawn = null;
                             }
-
-                            // Aktualizacja współrzędnych figury
-                            this.selectedPiece.x = colIndex;
-                            this.selectedPiece.y = rowIndex;
 
                             // Sprawdzenie promocji pionka - delegowane do figury
                             if (typeof this.selectedPiece.canPromote === 'function' && 
