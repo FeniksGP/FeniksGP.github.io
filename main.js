@@ -9,6 +9,7 @@ function startGame()
     board.style.display = "grid";
 
     const gameInstance = new Game(board);
+    document.getElementById('material-score').style.display = 'block';
 }
 
 function openSettings()
