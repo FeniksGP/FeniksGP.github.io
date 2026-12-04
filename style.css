@@ -137,3 +137,46 @@ body{
     transform: scale(1.1);
     background-color: #5865f2;
 }
+/* Ramka wokół szachownicy (C, P, D) */
+.chess-wrapper {
+    display: none;
+    grid-template-columns: 60px 484px 60px; /* Lewy P (1 kratka) | Szachownica | Prawy P (1 kratka) */
+    grid-template-rows: 60px 484px 60px;    /* Górne D (1 kratka) | Szachownica | Dolne D (1 kratka) */
+    background-color: #5c3a21;
+    padding: 8px;
+    border-radius: 10px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+    font-family: sans-serif;
+}
+
+.corner-c {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-weight: bold;
+    color: #e2c9b3;
+}
+
+.data-panel {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: #4a2e18;
+    margin: 4px;
+    border-radius: 6px;
+    color: white;
+    font-weight: bold;
+    font-size: 15px;
+}
+
+.pawn-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background-color: #4a2e18;
+    margin: 4px;
+    border-radius: 6px;
+    padding: 6px 0;
+    color: #e2c9b3;
+    overflow-y: auto;
+}
