@@ -6,29 +6,24 @@
     --white-square: #CBD5E1;
     --black-square: #475569;
 }
-
 body{
     background-color: var(--background-color);
     color: var(--primary-color);
+    position: absolute;
+    top: 0px;
+    left: 0px;
+    height: 100vh;
+    width: 100vw;
     overflow: hidden;
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
 }
 .game-container
 {
     z-index: 1;
-    position: absolute;
-    top: 0px;
-    left: 0px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    height: 100vh;
-    width: 100vw;
-    flex-direction: column;
-}
-#menu{
-    display: flex;
-    flex-direction: column;
-    gap: 15px;
 }
 #board {
     display: none;
@@ -69,16 +64,17 @@ body{
 }
 @keyframes snowfall {
     0% {
-        transform: translateY(0%); /*-100% */
+        transform: translateY(0%);
     }
     100% {
-        transform: translateY(100vh); /*100vh*/
+        transform: translateY(100vh);
     }
 }
 .snowflake{
     animation: snowfall;
     position: absolute;
     z-index: 0;
+    top: 0px;
 }
 .move-dot {
     width: 16px;

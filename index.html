@@ -5,15 +5,12 @@
         <meta name="EnChess" content="width=device-width, initial-scale=1.0">
         <title>EnChess</title>
         <link rel="stylesheet" href="style.css">
-        <link rel="icon" type="image/x-icon" href="/src/class/img/favicon.ico">
+        <link rel="icon" type="image/x-icon" href="/src/img/favicon.ico">
         <script type="module" src="main.js"></script>
     </head>
     <body>
-        <div class="game-container">
-            <div id="menu">
-                <button onclick="startGame()" class="menu-button">Play</button>
-                <button onclick="openSettings()" class="menu-button">Settings</button>
-            </div>
+        <en-menu></en-menu>
+    <div class="game-container">
             <!-- Główny kontener planszy z ramką (C, P, D) -->
             <div class="chess-wrapper">
                 <!-- Rząd 1: Róg C | Górne dane D | Róg C -->

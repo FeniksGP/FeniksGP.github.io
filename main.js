@@ -1,5 +1,6 @@
 import { Board } from './src/class/Board.js';
 import { Game } from './src/class/Game.js';
+import * as Tags from './src/tags/Tags.js';
 
 function startGame()
 {
@@ -7,7 +8,6 @@ function startGame()
     let chessWrapper = document.querySelector(".chess-wrapper");
     let board = document.getElementById("board");
 
-    menu.style.display = "none";
     chessWrapper.style.display = "grid";
     board.style.display = "grid";
 
