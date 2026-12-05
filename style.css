@@ -1,11 +1,6 @@
-:root {
-    --background-color: #0F172A;
-    --primary-color: #E0F2FE;
-    --primary-accent: #38BDF8;
-    --secondary-color: #334155;
-    --white-square: #CBD5E1;
-    --black-square: #475569;
-}
+@import "./src/css/WinterThemeColours.css";
+@import "./src/css/Tags.css";
+
 body{
     background-color: var(--background-color);
     color: var(--primary-color);
@@ -20,10 +15,6 @@ body{
     justify-content: center;
     align-items: center;
     flex-direction: column;
-}
-.game-container
-{
-    z-index: 1;
 }
 #board {
     display: none;
@@ -49,32 +40,6 @@ body{
 }
 .black {
     background-color: var(--black-square);
-}
-.menu-button{
-    color: var(--primary-color);
-    background-color: var(--primary-accent);
-    width: 150px;
-    height: 40px;
-    font-size: 20px;
-    border: black solid 1px;
-    border-radius: 10px;
-}
-.menu-button:hover{
-    background-color: var(--secondary-color);
-}
-@keyframes snowfall {
-    0% {
-        transform: translateY(0%);
-    }
-    100% {
-        transform: translateY(100vh);
-    }
-}
-.snowflake{
-    animation: snowfall;
-    position: absolute;
-    z-index: 0;
-    top: 0px;
 }
 .move-dot {
     width: 16px;

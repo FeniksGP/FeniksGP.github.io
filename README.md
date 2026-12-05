@@ -1,2 +1,2 @@
-# Chess
+# EnChess
 This is chess game.
