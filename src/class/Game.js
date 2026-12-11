@@ -7,46 +7,74 @@ import { Knight } from './pieces/Knight.js';
 import { isKingInCheck } from './CheckRules.js';
 
 export class Game {
+    /**
+     * Initializes a new chess game instance.
+     * @param {string} containerId - DOM ID of the element where the board will be rendered.
+     * @param {Object} positionStrategy - Strategy object providing initial piece layout (defaults to standard chess).
+     */
     constructor(containerId, positionStrategy = new StandardPosition()) {
+        // Create the board model and render its squares in the DOM
         this.board = new Board(containerId);
+        // Store the strategy used to set up starting pieces
         this.positionStrategy = positionStrategy;
-        
+
+        // Track currently selected piece and its starting square/coordinates
         this.selectedPiece = null;
         this.selectedSquare = null;
         this.selectedRow = null;
         this.selectedCol = null;
-        
-        this.lastTwoStepPawn = null; 
-        this.isPromoting = false;
-        
-        this.checkedSquare = null; // Przechowuje referencję do pola z szachowanym królem
 
+        // Stores a pawn that just moved two squares forward (enables en passant on the next move)
+        this.lastTwoStepPawn = null;
+        // Blocks board interactions while the pawn promotion modal is open
+        this.isPromoting = false;
+
+        // Reference to the square currently holding a king in check (for highlight cleanup)
+        this.checkedSquare = null;
+
+        // Populate starting pieces and attach click listeners to squares
         this.setupPieces();
         this.initListeners();
     }
 
+    /**
+     * Places initial pieces onto the board according to the active position strategy.
+     */
     setupPieces() {
+        // Retrieve piece descriptors (class, coordinates, color, image path)
         const pieces = this.positionStrategy.getInitialPieces();
 
         pieces.forEach(p => {
+            // Instantiate the piece at its starting (x = col, y = row) position
             let piece = new p.PieceClass(p.x, p.y, p.color, p.image);
+            // Note: board.squares is indexed as [row][col] -> [y][x]
             let square = this.board.squares[p.y][p.x];
-            
+
+            // Attach piece to the logical square model and render its HTML inside the DOM element
             square.piece = piece;
             square.element.innerHTML = piece.render();
         });
     }
 
-    // Symuluje ruch w pamięci, żeby sprawdzić, czy nie odsłania on własnego króla na szach
+    /**
+     * Simulates a move in memory to verify it does not leave the moving player's king in check.
+     * Always restores the original board state before returning.
+     * @param {Object} piece - The piece being tested.
+     * @param {number} targetRow - Destination row index (0-7).
+     * @param {number} targetCol - Destination column index (0-7).
+     * @returns {boolean} True if the move is safe for the player's own king.
+     */
     isMoveSafe(piece, targetRow, targetCol) {
+        // Save original coordinates and square references so we can roll back later
         const originalRow = piece.y;
         const originalCol = piece.x;
         const targetSquare = this.board.squares[targetRow][targetCol];
         const originalSquare = this.board.squares[originalRow][originalCol];
-        
+
+        // Temporarily store any piece sitting on the target square (captured piece or null)
         const capturedPiece = targetSquare.piece;
 
-        // Obsługa ewentualnego bicia w przelocie podczas symulacji
+        // Handle simulated en passant capture: the captured pawn is on originalRow, targetCol
         let enPassantCapturedPiece = null;
         let enPassantSquare = null;
         if (typeof piece.isEnPassantMove === 'function' && piece.isEnPassantMove(targetCol, targetSquare)) {
@@ -55,16 +83,16 @@ export class Game {
             enPassantSquare.piece = null;
         }
 
-        // Wykonujemy symulowany ruch tylko na logice (bez odświeżania HTML)
+        // Apply the temporary move on the logical board model only (no DOM changes)
         targetSquare.piece = piece;
         originalSquare.piece = null;
         piece.x = targetCol;
         piece.y = targetRow;
 
-        // Sprawdzamy, czy po takim ruchu nasz król jest w szachu
+        // Check if the moving player's king is under attack after this hypothetical move
         const isSafe = !isKingInCheck(this.board, piece.color);
 
-        // Cofamy symulację do stanu wyjściowego
+        // Revert piece positions and restore any temporarily removed pieces
         originalSquare.piece = piece;
         targetSquare.piece = capturedPiece;
         piece.x = originalCol;
@@ -77,11 +105,16 @@ export class Game {
         return isSafe;
     }
 
-    // Znajduje pozycję króla danego koloru i zwraca jego obiekt Square
+    /**
+     * Searches the 8x8 board for the king of a given color.
+     * @param {string} color - 'white' or 'black'.
+     * @returns {Object|null} The square object containing the king, or null if not found.
+     */
     findKingSquare(color) {
         for (let r = 0; r < 8; r++) {
             for (let c = 0; c < 8; c++) {
                 const square = this.board.squares[r][c];
+                // Match by class name 'King' and piece color
                 if (square.piece && square.piece.constructor.name === 'King' && square.piece.color === color) {
                     return square;
                 }
@@ -90,19 +123,22 @@ export class Game {
         return null;
     }
 
-    // Sprawdza stan szachu po wykonanym ruchu i aktualizuje czerwone podświetlenie
+    /**
+     * Evaluates whether either king is currently in check and updates visual highlights.
+     */
     updateCheckStatus() {
-        // Najpierw zdejmujemy stare podświetlenie szachu
+        // Clear previous check highlight before re-evaluating
         if (this.checkedSquare) {
             this.checkedSquare.element.style.backgroundColor = "";
             this.checkedSquare = null;
         }
 
-        // Sprawdzamy, czy którykolwiek król jest w szachu (sprawdzamy oba kolory)
+        // Check both white and black kings for threats
         ['white', 'black'].forEach(color => {
             if (isKingInCheck(this.board, color)) {
                 const kingSquare = this.findKingSquare(color);
                 if (kingSquare) {
+                    // Highlight the threatened king's square in red
                     kingSquare.element.style.backgroundColor = "red";
                     this.checkedSquare = kingSquare;
                     console.log(`SZACH! Król (${color}) jest pod ostrzałem!`);
@@ -111,26 +147,29 @@ export class Game {
         });
     }
 
+    /**
+     * Attaches click event handlers to every square on the board to handle selection and moves.
+     */
     initListeners() {
         this.board.squares.forEach((row, rowIndex) => {
             row.forEach((square, colIndex) => {
                 square.element.addEventListener('click', () => {
+                    // Ignore clicks while a promotion choice modal is active
                     if (this.isPromoting) return;
-                    
-                    // 1. Zaznaczanie figury
+
+                    // Phase 1: No piece selected yet -> select clicked piece if one exists
                     if (!this.selectedPiece && square.piece) {
                         this.selectedPiece = square.piece;
                         this.selectedSquare = square;
                         this.selectedRow = rowIndex;
                         this.selectedCol = colIndex;
-                        
-                        // Jeśli to nie jest pole szachowane, ustawiamy żółte tło. 
-                        // Jeśli król stoi na szachu, priorytet może mieć czerwony (lub żółty ramkowy).
+
+                        // Highlight selected square in yellow unless it's currently highlighted for check
                         if (square !== this.checkedSquare) {
                             square.element.style.backgroundColor = "yellow";
                         }
 
-                        // Pokazujemy kropki tylko dla ruchów legalnych ORAZ bezpiecznych dla króla
+                        // Render visual move-indicator dots on all legal and safe target squares
                         this.board.squares.forEach((rRow, rIndex) => {
                             rRow.forEach((targetSquare, cIndex) => {
                                 if (this.selectedPiece.isValidMove(rIndex, cIndex, this.board, this.lastTwoStepPawn) &&
@@ -142,70 +181,75 @@ export class Game {
                             });
                         });
                     }
-                    
-                    // 2. Wykonanie ruchu
+
+                    // Phase 2: A piece is already selected -> attempt move or cancel selection
                     else if (this.selectedPiece) {
+                        // Always remove move-indicator dots once a second square is clicked
                         this.clearDots();
 
-                        // Sprawdzamy, czy ruch jest zgodny z zasadami figury i nie naraża własnego króla
+                        // Verify that the move obeys piece movement rules and keeps the own king safe
                         if (this.selectedPiece.isValidMove(rowIndex, colIndex, this.board, this.lastTwoStepPawn) &&
                             this.isMoveSafe(this.selectedPiece, rowIndex, colIndex)) {
-                            
-                            // Bicie w przelocie (en passant)
-                            if (typeof this.selectedPiece.isEnPassantMove === 'function' && 
+
+                            const startRow = this.selectedRow;
+
+                            // Handle en passant: remove the adjacent captured pawn from its starting row
+                            if (typeof this.selectedPiece.isEnPassantMove === 'function' &&
                                 this.selectedPiece.isEnPassantMove(colIndex, square)) {
-                                const capturedRow = this.selectedPiece.y;
+                                const capturedRow = startRow;
                                 const capturedCol = colIndex;
                                 this.board.squares[capturedRow][capturedCol].piece = null;
                                 this.board.squares[capturedRow][capturedCol].element.innerHTML = "";
                             }
 
-                            // Zwykłe bicie
+                            // Clear existing DOM content if capturing an opponent's piece on the target square
                             if (square.piece) {
                                 square.element.innerHTML = "";
                             }
 
-                            // Aktualizacja współrzędnych figury przed wywołaniem afterMove
+                            // Update internal coordinates on the moved piece
                             this.selectedPiece.x = colIndex;
                             this.selectedPiece.y = rowIndex;
 
-                            // Przywracamy domyślny kolor staremu polu (czyszcząc żółte zaznaczenie, ale dbając o szach)
+                            // Restore previous square background (keep red if it was a checked king's square)
                             if (this.selectedSquare === this.checkedSquare) {
                                 this.selectedSquare.element.style.backgroundColor = "red";
                             } else {
                                 this.selectedSquare.element.style.backgroundColor = "";
                             }
 
-                            // Przeniesienie figury na planszy
+                            // Move piece in the board model and re-render it in the destination DOM square
                             square.piece = this.selectedPiece;
                             square.element.innerHTML = this.selectedPiece.render();
-                            
+
+                            // Empty the origin square in both model and DOM
                             this.selectedSquare.piece = null;
-                            this.selectedSquare.element.innerHTML = ""; 
-                            
-                            // Wywołanie afterMove (roszada, flagi hasMoved, dwukrok pionka)
+                            this.selectedSquare.element.innerHTML = "";
+
+                            // Update two-step pawn tracker for en passant using startRow before coordinate update
                             if (typeof this.selectedPiece.afterMove === 'function') {
-                                this.lastTwoStepPawn = this.selectedPiece.afterMove(rowIndex, colIndex, this.board);
+                                this.lastTwoStepPawn = this.selectedPiece.afterMove(rowIndex, startRow, this.board);
                             } else {
                                 this.lastTwoStepPawn = null;
                             }
 
-                            // Sprawdzenie promocji pionka
-                            if (typeof this.selectedPiece.canPromote === 'function' && 
+                            // Trigger pawn promotion UI if the pawn reached the last rank
+                            if (typeof this.selectedPiece.canPromote === 'function' &&
                                 this.selectedPiece.canPromote(rowIndex)) {
                                 this.handlePromotion(square, rowIndex, colIndex, this.selectedPiece.color);
                             }
 
-                            // Aktualizujemy stan szachów i podświetlenia na planszy
+                            // Refresh check status and red highlight after the move
                             this.updateCheckStatus();
-                            
-                            // Reset zaznaczenia
+
+                            // Reset selection state for the next turn
                             this.selectedPiece = null;
                             this.selectedSquare = null;
                             this.selectedRow = null;
                             this.selectedCol = null;
-                            
+
                         } else {
+                            // Invalid target square: unhighlight (unless in check) and deselect the piece
                             if (this.selectedSquare !== this.checkedSquare) {
                                 this.selectedSquare.element.style.backgroundColor = "";
                             }
@@ -220,12 +264,21 @@ export class Game {
         });
     }
 
+    /**
+     * Opens the promotion modal and replaces the promoting pawn with the chosen piece.
+     * @param {Object} square - Board square where promotion occurs.
+     * @param {number} row - Row index of the promotion square.
+     * @param {number} col - Column index of the promotion square.
+     * @param {string} color - Color of the promoting piece ('white' or 'black').
+     */
     handlePromotion(square, row, col, color) {
+        // Pause normal board clicks until a promotion option is selected
         this.isPromoting = true;
         const modal = document.getElementById('promotion-modal');
         const optionsContainer = document.getElementById('promotion-options');
         optionsContainer.innerHTML = '';
 
+        // Filename prefix matches piece color ('w' for white, 'b' for black)
         const prefix = color === 'white' ? 'w' : 'b';
         const availablePieces = [
             { PieceClass: Queen, letter: 'q' },
@@ -234,29 +287,36 @@ export class Game {
             { PieceClass: Knight, letter: 'n' }
         ];
 
+        // Create clickable option icons for each eligible promotion piece
         availablePieces.forEach(({ PieceClass, letter }) => {
             const imgPath = `src/class/img/${prefix}${letter}.png`;
             const img = document.createElement('img');
             img.src = imgPath;
 
             img.addEventListener('click', () => {
+                // Replace the pawn with the selected promoted piece in model and DOM
                 const promotedPiece = new PieceClass(col, row, color, imgPath);
                 square.piece = promotedPiece;
                 square.element.innerHTML = promotedPiece.render();
 
+                // Hide modal and re-enable board clicks
                 modal.classList.add('hidden');
                 this.isPromoting = false;
-                
-                // Sprawdzamy szach po zakończeniu promocji
+
+                // Re-check whether the newly promoted piece delivers check
                 this.updateCheckStatus();
             });
 
             optionsContainer.appendChild(img);
         });
 
+        // Show the promotion modal to the user
         modal.classList.remove('hidden');
     }
 
+    /**
+     * Removes all legal-move dot indicators from the board DOM.
+     */
     clearDots() {
         this.board.squares.forEach(row => {
             row.forEach(square => {
@@ -265,5 +325,4 @@ export class Game {
             });
         });
     }
-   
 }
