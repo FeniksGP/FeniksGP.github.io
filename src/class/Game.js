@@ -9,7 +9,7 @@ import { isKingInCheck } from './CheckRules.js';
 export class Game {
     /**
      * Initializes a new chess game instance.
-     * @param {string} containerId - DOM ID of the element where the board will be rendered.
+     * @param {string|HTMLElement} containerId - DOM ID or element where the board will be rendered.
      * @param {Object} positionStrategy - Strategy object providing initial piece layout (defaults to standard chess).
      */
     constructor(containerId, positionStrategy = new StandardPosition()) {
@@ -28,6 +28,8 @@ export class Game {
         this.lastTwoStepPawn = null;
         // Blocks board interactions while the pawn promotion modal is open
         this.isPromoting = false;
+        // Blocks further moves once the game ends (checkmate, stalemate, etc.)
+        this.isGameOver = false;
 
         // Reference to the square currently holding a king in check (for highlight cleanup)
         this.checkedSquare = null;
@@ -148,14 +150,91 @@ export class Game {
     }
 
     /**
+     * Checks whether the given color has at least one legal and safe move on the board.
+     * @param {string} color - 'white' or 'black'.
+     * @returns {boolean} True if at least one legal move exists.
+     */
+    hasAnyLegalMove(color) {
+        for (let r = 0; r < 8; r++) {
+            for (let c = 0; c < 8; c++) {
+                const piece = this.board.squares[r][c].piece;
+                if (!piece || piece.color !== color) continue;
+
+                for (let tr = 0; tr < 8; tr++) {
+                    for (let tc = 0; tc < 8; tc++) {
+                        if (
+                            piece.isValidMove(tr, tc, this.board, this.lastTwoStepPawn) &&
+                            this.isMoveSafe(piece, tr, tc)
+                        ) {
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Checks if the game has ended by checkmate or stalemate for the side whose turn it would be next.
+     * @param {string} colorToCheck - Color to test for available legal moves ('white' or 'black').
+     */
+    checkGameStatus(colorToCheck) {
+        if (this.isGameOver) return;
+
+        if (this.hasAnyLegalMove(colorToCheck)) {
+            return;
+        }
+
+        const inCheck = isKingInCheck(this.board, colorToCheck);
+        const winnerColor = colorToCheck === 'white' ? 'Czarne' : 'Białe';
+        const loserColor = colorToCheck === 'white' ? 'Białe' : 'Czarne';
+
+        if (inCheck) {
+            this.showGameOver(
+                `Wygrywa: ${winnerColor}`,
+                `Przegrywa: ${loserColor}`,
+                "Szach-mat!"
+            );
+        } else {
+            this.showGameOver(
+                "Remis (pat)",
+                "Brak legalnych ruchów",
+                "Pat!"
+            );
+        }
+    }
+
+    /**
+     * Displays the game-over modal with winner/loser info and locks board interaction.
+     * @param {string} winnerText - Text describing the winner or draw result.
+     * @param {string} loserText - Text describing the loser or reason.
+     * @param {string} headingText - Modal title.
+     */
+    showGameOver(winnerText, loserText, headingText = "Koniec gry") {
+        this.isGameOver = true;
+        this.clearDots();
+
+        const modal = document.getElementById("game-over-modal");
+        const titleEl = document.getElementById("game-over-title");
+        const winnerEl = document.getElementById("game-over-winner");
+        const loserEl = document.getElementById("game-over-loser");
+
+        if (titleEl) titleEl.textContent = headingText;
+        if (winnerEl) winnerEl.textContent = winnerText;
+        if (loserEl) loserEl.textContent = loserText;
+        if (modal) modal.classList.remove("hidden");
+    }
+
+    /**
      * Attaches click event handlers to every square on the board to handle selection and moves.
      */
     initListeners() {
         this.board.squares.forEach((row, rowIndex) => {
             row.forEach((square, colIndex) => {
                 square.element.addEventListener('click', () => {
-                    // Ignore clicks while a promotion choice modal is active
-                    if (this.isPromoting) return;
+                    // Ignore clicks once the game ends or while a promotion modal is active
+                    if (this.isGameOver || this.isPromoting) return;
 
                     // Phase 1: No piece selected yet -> select clicked piece if one exists
                     if (!this.selectedPiece && square.piece) {
@@ -192,6 +271,8 @@ export class Game {
                             this.isMoveSafe(this.selectedPiece, rowIndex, colIndex)) {
 
                             const startRow = this.selectedRow;
+                            const movedColor = this.selectedPiece.color;
+                            const opponentColor = movedColor === 'white' ? 'black' : 'white';
 
                             // Handle en passant: remove the adjacent captured pawn from its starting row
                             if (typeof this.selectedPiece.isEnPassantMove === 'function' &&
@@ -233,14 +314,22 @@ export class Game {
                                 this.lastTwoStepPawn = null;
                             }
 
+                            const isPromotionMove =
+                                typeof this.selectedPiece.canPromote === 'function' &&
+                                this.selectedPiece.canPromote(rowIndex);
+
                             // Trigger pawn promotion UI if the pawn reached the last rank
-                            if (typeof this.selectedPiece.canPromote === 'function' &&
-                                this.selectedPiece.canPromote(rowIndex)) {
-                                this.handlePromotion(square, rowIndex, colIndex, this.selectedPiece.color);
+                            if (isPromotionMove) {
+                                this.handlePromotion(square, rowIndex, colIndex, movedColor, opponentColor);
                             }
 
                             // Refresh check status and red highlight after the move
                             this.updateCheckStatus();
+
+                            // If not waiting on promotion choice, check whether opponent has any legal moves
+                            if (!isPromotionMove) {
+                                this.checkGameStatus(opponentColor);
+                            }
 
                             // Reset selection state for the next turn
                             this.selectedPiece = null;
@@ -270,8 +359,9 @@ export class Game {
      * @param {number} row - Row index of the promotion square.
      * @param {number} col - Column index of the promotion square.
      * @param {string} color - Color of the promoting piece ('white' or 'black').
+     * @param {string} opponentColor - Opponent color whose legal moves will be checked after promotion.
      */
-    handlePromotion(square, row, col, color) {
+    handlePromotion(square, row, col, color, opponentColor) {
         // Pause normal board clicks until a promotion option is selected
         this.isPromoting = true;
         const modal = document.getElementById('promotion-modal');
@@ -303,8 +393,9 @@ export class Game {
                 modal.classList.add('hidden');
                 this.isPromoting = false;
 
-                // Re-check whether the newly promoted piece delivers check
+                // Re-check whether the newly promoted piece delivers check or checkmate/stalemate
                 this.updateCheckStatus();
+                this.checkGameStatus(opponentColor);
             });
 
             optionsContainer.appendChild(img);
