@@ -12,6 +12,11 @@ function startGame(userSettings = {}) {
     const chessWrapper = document.querySelector(".chess-wrapper");
     const board = document.getElementById("board");
 
+    // Stop any previous game's clock before starting a fresh match
+    if (window.currentGame?.clock) {
+        window.currentGame.clock.stop();
+    }
+
     // Hide any open game-over modal and clear the board before starting a new match
     if (gameOverModal) gameOverModal.classList.add("hidden");
     if (board) {
@@ -20,8 +25,8 @@ function startGame(userSettings = {}) {
     }
     if (chessWrapper) chessWrapper.style.display = "grid";
 
-    // Single Game instance with configured per-player time
-    window.currentGame = new Game('board', new StandardPosition(), timePerPlayer);
+    // Pass the DOM element `board` (required by Board.js) and configurable timePerPlayer
+    window.currentGame = new Game(board, new StandardPosition(), timePerPlayer);
 }
 
 function returnToMenu() {

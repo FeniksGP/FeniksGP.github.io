@@ -20,17 +20,21 @@ const PIECE_VALUES = {
 export class Game {
     /**
      * Initializes a new chess game instance.
-     * @param {string|HTMLElement} containerId - DOM ID or element where the board will be rendered.
-     * @param {Object} positionStrategy - Strategy object providing initial piece layout (defaults to standard chess).
+     * @param {string|HTMLElement} container - DOM element or ID where the board will be rendered.
+     * @param {Object} [positionStrategy=new StandardPosition()] - Strategy providing initial piece layout.
      * @param {number} [timePerPlayer=DEFAULT_TIME_PER_PLAYER] - Starting clock time per player in seconds (defaults to 600).
      */
     constructor(
-        containerId,
+        container,
         positionStrategy = new StandardPosition(),
         timePerPlayer = DEFAULT_TIME_PER_PLAYER
     ) {
+        const boardElement = typeof container === 'string'
+            ? document.getElementById(container)
+            : container;
+
         // Create the board model and render its squares in the DOM
-        this.board = new Board(containerId);
+        this.board = new Board(boardElement);
         // Store the strategy used to set up starting pieces
         this.positionStrategy = positionStrategy;
         // Track whose turn it currently is ('white' starts first)
