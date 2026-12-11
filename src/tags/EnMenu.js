@@ -13,15 +13,16 @@ export class EnMenu extends HTMLElement {
         this.start = this.start.bind(this);
     }
     connectedCallback() {
-        this.ids.push(document.getElementById("enmenu-start"));
-        this.ids.push(document.getElementById("enmenu-settings"));
-        this.listeners.push(this.playMenu);
-        this.listeners.push(this.showSettings);
-        this.ids[0].addEventListener("click", this.listeners[0]);//adds click event listener to buttons
-        this.ids[1].addEventListener("click", this.listeners[1]);
+        this.addListeners(document.getElementById("enmenu-start"), this.playMenu);
+        this.addListeners(document.getElementById("enmenu-settings"), this.showSettings);
     }
     disconnectedCallback() {
         this.removeListeners();
+    }
+    addListeners(id, func) {
+        this.ids.push(id);
+        this.listeners.push(func);
+        id.addEventListener("click", func);
     }
     removeListeners(){
         while(this.ids.length > 0) {
@@ -32,16 +33,15 @@ export class EnMenu extends HTMLElement {
         this.removeListeners();
         this.innerHTML = "<button id=\"enmenu-play-local\" class=\"menu-button\">Play locally</button>" +
             "<button id=\"enmenu-play-online\" class=\"menu-button\">Play online</button>";
-        this.ids.push(document.getElementById("enmenu-play-local"));
-        this.listeners.push(this.start);
-        this.ids[0].addEventListener("click", this.listeners[0]);//to dok
+        this.addListeners(document.getElementById("enmenu-play-local"), this.start)
     }
     showSettings(){
         this.removeListeners();
     }
     start()//starts game
     {
-        this.style.display = "none";//laater maybe remove listeners there
+        this.removeListeners();
+        this.style.display = "none";
         startGame();
     }
 }
