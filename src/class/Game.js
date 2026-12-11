@@ -133,16 +133,62 @@ export class Game {
     }
 
     /**
+     * Checks whether the given color lacks sufficient material to force checkmate
+     * even against the worst possible play (FIDE timeout-vs-insufficient-material rule).
+     * @param {string} color - 'white' or 'black'.
+     * @returns {boolean} True if the player cannot deliver checkmate with remaining pieces.
+     */
+    hasInsufficientMaterial(color) {
+        const pieces = [];
+
+        for (let r = 0; r < 8; r++) {
+            for (let c = 0; c < 8; c++) {
+                const piece = this.board.squares[r][c].piece;
+                if (!piece || piece.color !== color) continue;
+
+                const name = piece.constructor.name;
+                if (name !== 'King') {
+                    pieces.push({ name, row: r, col: c });
+                }
+            }
+        }
+
+        // Bare king cannot checkmate
+        if (pieces.length === 0) {
+            return true;
+        }
+
+        // King + single Bishop or King + single Knight cannot checkmate
+        if (pieces.length === 1 && (pieces[0].name === 'Bishop' || pieces[0].name === 'Knight')) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
      * Ends the game when a player's clock reaches 00:00.
+     * Awards a draw if the opponent does not have sufficient mating material.
      * @param {string} loserColor - 'white' or 'black'.
      */
     handleTimeout(loserColor) {
         if (this.isGameOver) return;
 
+        const winnerColor = loserColor === 'white' ? 'black' : 'white';
+        this.updateClocks();
+
+        if (this.hasInsufficientMaterial(winnerColor)) {
+            this.showGameOver(
+                'Remis (brak materiału)',
+                'Koniec czasu, ale przeciwnik nie ma jak zamatować',
+                'Remis!'
+            );
+            return;
+        }
+
         const winnerText = loserColor === 'white' ? 'Wygrywa: Czarne' : 'Wygrywa: Białe';
         const loserText = loserColor === 'white' ? 'Przegrywa: Białe' : 'Przegrywa: Czarne';
 
-        this.updateClocks();
         this.showGameOver(winnerText, loserText, 'Koniec czasu!');
     }
 
