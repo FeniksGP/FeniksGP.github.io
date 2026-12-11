@@ -137,12 +137,18 @@ body{
     display: flex;
     flex-direction: column;
     align-items: center;
-    background-color: #4a2e18;
-    margin: 4px;
-    border-radius: 6px;
-    padding: 6px 0;
-    color: #e2c9b3;
+    justify-content: flex-start;
+    gap: 4px;
+    padding: 6px 2px;
     overflow-y: auto;
+}
+
+.captured-piece-icon {
+    width: 26px;
+    height: 26px;
+    object-fit: contain;
+    pointer-events: none;
+    user-select: none;
 }
 #game-over-modal {
     position: fixed;
@@ -166,7 +172,6 @@ body{
     text-align: center;
 }
 .info-bar {
-    /* Full-height flex row so inner divs fill the brown container cleanly */
     display: flex;
     align-items: stretch;
     padding: 0;
@@ -176,22 +181,22 @@ body{
 
 .info-extra,
 .info-advantage {
-    /* Same color for both inner divs */
-    background-color: #5c3a21;
+    /* Same background color for both inner divs */
+    background-color: rgba(255, 255, 255, 0.08);
     display: flex;
     align-items: center;
 }
 
 .info-extra {
-    /* Takes all remaining width and full height */
+    /* Left area: exists and stays empty for now, takes remaining space */
     flex: 1 1 auto;
     min-width: 0;
-    padding: 0 8px;
 }
 
 .info-advantage {
-    /* Sized for "+12" / "+9" while keeping a clean right slot */
-    flex: 0 0 42px;
+    /* Right area: compact box for "+N" */
+    flex: 0 0 44px;
     justify-content: center;
     font-weight: bold;
+    white-space: nowrap;
 }
