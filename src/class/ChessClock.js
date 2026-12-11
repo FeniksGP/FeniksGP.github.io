@@ -1,6 +1,11 @@
 // Default starting time per player in seconds (10 minutes)
-export const DEFAULT_TIME_PER_PLAYER = 600;
+export const DEFAULT_TIME_PER_PLAYER = 30;
+/*
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+normaly give there 600 but for testing mode i dont want to wait 10 min
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
+*/
 export class ChessClock {
     /**
      * @param {Object} options
