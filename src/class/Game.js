@@ -7,7 +7,7 @@ import { Bishop } from './pieces/Bishop.js';
 import { Knight } from './pieces/Knight.js';
 import { isKingInCheck } from './CheckRules.js';
 
-// Standard material values used to compute point advantage (king excluded)
+// Standard material values used to compute point advantage and sort captured pieces (king excluded)
 const PIECE_VALUES = {
     Pawn: 1,
     Knight: 3,
@@ -36,6 +36,10 @@ export class Game {
         this.selectedRow = null;
         this.selectedCol = null;
 
+        // Track captured pieces separately by color for the side panels
+        this.capturedWhite = [];
+        this.capturedBlack = [];
+
         // Stores a pawn that just moved two squares forward (enables en passant on the next move)
         this.lastTwoStepPawn = null;
         // Blocks board interactions while the pawn promotion modal is open
@@ -46,7 +50,7 @@ export class Game {
         // Reference to the square currently holding a king in check (for highlight cleanup)
         this.checkedSquare = null;
 
-        // Populate starting pieces, initialize material advantage UI, and attach click listeners
+        // Populate starting pieces, reset UI indicators, and attach click listeners
         this.setupPieces();
         this.initListeners();
     }
@@ -55,6 +59,10 @@ export class Game {
      * Places initial pieces onto the board according to the active position strategy.
      */
     setupPieces() {
+        // Reset captured lists at the start of a match
+        this.capturedWhite = [];
+        this.capturedBlack = [];
+
         // Retrieve piece descriptors (class, coordinates, color, image path)
         const pieces = this.positionStrategy.getInitialPieces();
 
@@ -69,8 +77,52 @@ export class Game {
             square.element.innerHTML = piece.render();
         });
 
-        // Reset/initialize advantage indicators at the start of the match
+        // Initialize advantage indicators and empty captured piece panels
         this.updateMaterialAdvantage();
+        this.updateCapturedPanels();
+    }
+
+    /**
+     * Records a captured piece and refreshes the side panels with captured piece icons.
+     * @param {Object} piece - The captured piece instance (contains .color and .image).
+     */
+    recordCapturedPiece(piece) {
+        if (!piece) return;
+
+        if (piece.color === 'white') {
+            this.capturedWhite.push(piece);
+        } else if (piece.color === 'black') {
+            this.capturedBlack.push(piece);
+        }
+
+        this.updateCapturedPanels();
+    }
+
+    /**
+     * Renders captured piece images inside #captured-left (black pieces)
+     * and #captured-right (white pieces), sorted from highest to lowest value.
+     */
+    updateCapturedPanels() {
+        const leftPanel = document.getElementById('captured-left');
+        const rightPanel = document.getElementById('captured-right');
+        if (!leftPanel || !rightPanel) return;
+
+        const sortByValue = (a, b) =>
+            (PIECE_VALUES[b.constructor.name] || 0) - (PIECE_VALUES[a.constructor.name] || 0);
+
+        const renderList = (container, pieces) => {
+            container.innerHTML = '';
+            [...pieces].sort(sortByValue).forEach(piece => {
+                const img = document.createElement('img');
+                img.src = piece.image;
+                img.alt = `${piece.color} ${piece.constructor.name}`;
+                img.classList.add('captured-piece-icon');
+                container.appendChild(img);
+            });
+        };
+
+        renderList(leftPanel, this.capturedBlack);
+        renderList(rightPanel, this.capturedWhite);
     }
 
     /**
@@ -331,17 +383,20 @@ export class Game {
 
                             const startRow = this.selectedRow;
 
-                            // Handle en passant: remove the adjacent captured pawn from its starting row
+                            // Handle en passant: record and remove the adjacent captured pawn from its starting row
                             if (typeof this.selectedPiece.isEnPassantMove === 'function' &&
                                 this.selectedPiece.isEnPassantMove(colIndex, square)) {
                                 const capturedRow = startRow;
                                 const capturedCol = colIndex;
+                                const capturedPawn = this.board.squares[capturedRow][capturedCol].piece;
+                                this.recordCapturedPiece(capturedPawn);
                                 this.board.squares[capturedRow][capturedCol].piece = null;
                                 this.board.squares[capturedRow][capturedCol].element.innerHTML = "";
                             }
 
-                            // Clear existing DOM content if capturing an opponent's piece on the target square
+                            // Record standard capture and clear existing DOM content on the target square
                             if (square.piece) {
+                                this.recordCapturedPiece(square.piece);
                                 square.element.innerHTML = "";
                             }
 
