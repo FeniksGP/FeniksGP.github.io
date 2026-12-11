@@ -166,21 +166,32 @@ body{
     text-align: center;
 }
 .info-bar {
+    /* Full-height flex row so inner divs fill the brown container cleanly */
+    display: flex;
+    align-items: stretch;
+    padding: 0;
+    gap: 0;
+    overflow: hidden;
+}
+
+.info-extra,
+.info-advantage {
+    /* Same color for both inner divs */
+    background-color: #5c3a21;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
 }
 
 .info-extra {
-    /* Green box area: kept ready for future content/images */
-    flex: 1;
-    min-height: 24px;
+    /* Takes all remaining width and full height */
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0 8px;
 }
 
 .info-advantage {
-    /* Red box area: shows "+X" only when this side is ahead */
-    min-width: 28px;
-    text-align: center;
+    /* Sized for "+12" / "+9" while keeping a clean right slot */
+    flex: 0 0 42px;
+    justify-content: center;
     font-weight: bold;
 }
