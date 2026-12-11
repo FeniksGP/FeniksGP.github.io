@@ -1,5 +1,6 @@
 import { Board } from './Board.js';
 import { StandardPosition } from './StandardPosition.js';
+import { TurnManager } from './TurnManager.js';
 import { Queen } from './pieces/Queen.js';
 import { Rook } from './pieces/Rook.js';
 import { Bishop } from './pieces/Bishop.js';
@@ -17,6 +18,8 @@ export class Game {
         this.board = new Board(containerId);
         // Store the strategy used to set up starting pieces
         this.positionStrategy = positionStrategy;
+        // Manage whose turn it currently is ('white' starts first)
+        this.turnManager = new TurnManager('white');
 
         // Track currently selected piece and its starting square/coordinates
         this.selectedPiece = null;
@@ -176,7 +179,7 @@ export class Game {
     }
 
     /**
-     * Checks if the game has ended by checkmate or stalemate for the side whose turn it would be next.
+     * Checks if the game has ended by checkmate or stalemate for the side whose turn it is now.
      * @param {string} colorToCheck - Color to test for available legal moves ('white' or 'black').
      */
     checkGameStatus(colorToCheck) {
@@ -236,8 +239,12 @@ export class Game {
                     // Ignore clicks once the game ends or while a promotion modal is active
                     if (this.isGameOver || this.isPromoting) return;
 
-                    // Phase 1: No piece selected yet -> select clicked piece if one exists
-                    if (!this.selectedPiece && square.piece) {
+                    // Phase 1: No piece selected yet -> allow selecting only a piece of the active turn
+                    if (
+                        !this.selectedPiece &&
+                        square.piece &&
+                        this.turnManager.isPlayerTurn(square.piece.color)
+                    ) {
                         this.selectedPiece = square.piece;
                         this.selectedSquare = square;
                         this.selectedRow = rowIndex;
@@ -271,8 +278,6 @@ export class Game {
                             this.isMoveSafe(this.selectedPiece, rowIndex, colIndex)) {
 
                             const startRow = this.selectedRow;
-                            const movedColor = this.selectedPiece.color;
-                            const opponentColor = movedColor === 'white' ? 'black' : 'white';
 
                             // Handle en passant: remove the adjacent captured pawn from its starting row
                             if (typeof this.selectedPiece.isEnPassantMove === 'function' &&
@@ -320,15 +325,16 @@ export class Game {
 
                             // Trigger pawn promotion UI if the pawn reached the last rank
                             if (isPromotionMove) {
-                                this.handlePromotion(square, rowIndex, colIndex, movedColor, opponentColor);
+                                this.handlePromotion(square, rowIndex, colIndex, this.selectedPiece.color);
                             }
 
                             // Refresh check status and red highlight after the move
                             this.updateCheckStatus();
 
-                            // If not waiting on promotion choice, check whether opponent has any legal moves
+                            // Switch turn and check game status right away if there is no promotion choice pending
                             if (!isPromotionMove) {
-                                this.checkGameStatus(opponentColor);
+                                const nextTurn = this.turnManager.switchTurn();
+                                this.checkGameStatus(nextTurn);
                             }
 
                             // Reset selection state for the next turn
@@ -359,9 +365,8 @@ export class Game {
      * @param {number} row - Row index of the promotion square.
      * @param {number} col - Column index of the promotion square.
      * @param {string} color - Color of the promoting piece ('white' or 'black').
-     * @param {string} opponentColor - Opponent color whose legal moves will be checked after promotion.
      */
-    handlePromotion(square, row, col, color, opponentColor) {
+    handlePromotion(square, row, col, color) {
         // Pause normal board clicks until a promotion option is selected
         this.isPromoting = true;
         const modal = document.getElementById('promotion-modal');
@@ -393,9 +398,10 @@ export class Game {
                 modal.classList.add('hidden');
                 this.isPromoting = false;
 
-                // Re-check whether the newly promoted piece delivers check or checkmate/stalemate
+                // Switch turn after promotion is completed, then check check/checkmate/stalemate
+                const nextTurn = this.turnManager.switchTurn();
                 this.updateCheckStatus();
-                this.checkGameStatus(opponentColor);
+                this.checkGameStatus(nextTurn);
             });
 
             optionsContainer.appendChild(img);
