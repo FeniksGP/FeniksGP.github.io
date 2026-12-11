@@ -220,3 +220,14 @@ body {
     border-radius: 12px;
     text-align: center;
 }
+.player-clock {
+    font-family: monospace;
+    font-size: 15px;
+    font-weight: bold;
+    color: #c9ae95;
+    letter-spacing: 0.5px;
+}
+
+.player-clock.active-clock {
+    color: #ffffff;
+}

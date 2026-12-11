@@ -1,6 +1,7 @@
 import { Board } from './Board.js';
 import { StandardPosition } from './StandardPosition.js';
 import { TurnManager } from './TurnManager.js';
+import { ChessClock, DEFAULT_TIME_PER_PLAYER } from './ChessClock.js';
 import { Queen } from './pieces/Queen.js';
 import { Rook } from './pieces/Rook.js';
 import { Bishop } from './pieces/Bishop.js';
@@ -21,14 +22,22 @@ export class Game {
      * Initializes a new chess game instance.
      * @param {string|HTMLElement} containerId - DOM ID or element where the board will be rendered.
      * @param {Object} positionStrategy - Strategy object providing initial piece layout (defaults to standard chess).
+     * @param {number} [timePerPlayer=DEFAULT_TIME_PER_PLAYER] - Starting clock time per player in seconds (defaults to 600).
      */
-    constructor(containerId, positionStrategy = new StandardPosition()) {
+    constructor(
+        containerId,
+        positionStrategy = new StandardPosition(),
+        timePerPlayer = DEFAULT_TIME_PER_PLAYER
+    ) {
         // Create the board model and render its squares in the DOM
         this.board = new Board(containerId);
         // Store the strategy used to set up starting pieces
         this.positionStrategy = positionStrategy;
         // Track whose turn it currently is ('white' starts first)
         this.turnManager = new TurnManager('white');
+
+        // Store configurable starting time per player (can be overridden via settings)
+        this.timePerPlayer = timePerPlayer;
 
         // Track currently selected piece and its starting square/coordinates
         this.selectedPiece = null;
@@ -44,13 +53,20 @@ export class Game {
         this.lastTwoStepPawn = null;
         // Blocks board interactions while the pawn promotion modal is open
         this.isPromoting = false;
-        // Blocks further moves once the game ends (checkmate, stalemate, etc.)
+        // Blocks further moves once the game ends (checkmate, stalemate, timeout, etc.)
         this.isGameOver = false;
 
         // Reference to the square currently holding a king in check (for highlight cleanup)
         this.checkedSquare = null;
 
-        // Populate starting pieces, reset UI indicators, and attach click listeners
+        // Initialize chess clock with configurable per-player time
+        this.clock = new ChessClock({
+            timePerPlayer: this.timePerPlayer,
+            onTick: () => this.updateClocks(),
+            onTimeout: (loserColor) => this.handleTimeout(loserColor)
+        });
+
+        // Populate starting pieces, reset UI indicators, start clocks, and attach click listeners
         this.setupPieces();
         this.initListeners();
     }
@@ -77,9 +93,53 @@ export class Game {
             square.element.innerHTML = piece.render();
         });
 
-        // Initialize advantage indicators and empty captured piece panels
+        // Initialize advantage indicators, captured piece panels, and player clocks
         this.updateMaterialAdvantage();
         this.updateCapturedPanels();
+        this.clock.reset(this.timePerPlayer);
+        this.updateClocks();
+        this.clock.start(
+            () => this.turnManager.currentTurn,
+            () => this.isGameOver || this.isPromoting
+        );
+    }
+
+    /**
+     * Updates the #clock-white and #clock-black DOM elements and highlights the active player's clock.
+     */
+    updateClocks() {
+        const whiteClockEl = document.getElementById('clock-white');
+        const blackClockEl = document.getElementById('clock-black');
+
+        if (whiteClockEl) {
+            whiteClockEl.textContent = ChessClock.formatTime(this.clock.whiteTime);
+            whiteClockEl.classList.toggle(
+                'active-clock',
+                !this.isGameOver && this.turnManager.currentTurn === 'white'
+            );
+        }
+
+        if (blackClockEl) {
+            blackClockEl.textContent = ChessClock.formatTime(this.clock.blackTime);
+            blackClockEl.classList.toggle(
+                'active-clock',
+                !this.isGameOver && this.turnManager.currentTurn === 'black'
+            );
+        }
+    }
+
+    /**
+     * Ends the game when a player's clock reaches 00:00.
+     * @param {string} loserColor - 'white' or 'black'.
+     */
+    handleTimeout(loserColor) {
+        if (this.isGameOver) return;
+
+        const winnerText = loserColor === 'white' ? 'Wygrywa: Czarne' : 'Wygrywa: Białe';
+        const loserText = loserColor === 'white' ? 'Przegrywa: Białe' : 'Przegrywa: Czarne';
+
+        this.updateClocks();
+        this.showGameOver(winnerText, loserText, 'Koniec czasu!');
     }
 
     /**
@@ -313,13 +373,15 @@ export class Game {
     }
 
     /**
-     * Displays the game-over modal with winner/loser info and locks board interaction.
+     * Displays the game-over modal with winner/loser info, stops clocks, and locks board interaction.
      * @param {string} winnerText - Text describing the winner or draw result.
      * @param {string} loserText - Text describing the loser or reason.
      * @param {string} headingText - Modal title.
      */
     showGameOver(winnerText, loserText, headingText = "Koniec gry") {
         this.isGameOver = true;
+        this.clock.stop();
+        this.updateClocks();
         this.clearDots();
 
         const modal = document.getElementById("game-over-modal");
@@ -439,9 +501,10 @@ export class Game {
                             this.updateCheckStatus();
                             this.updateMaterialAdvantage();
 
-                            // Switch turn and check game status right away if there is no promotion choice pending
+                            // Switch turn, refresh clock highlight, and check game status if no promotion pending
                             if (!isPromotionMove) {
                                 const nextTurn = this.turnManager.switchTurn();
+                                this.updateClocks();
                                 this.checkGameStatus(nextTurn);
                             }
 
@@ -506,8 +569,9 @@ export class Game {
                 modal.classList.add('hidden');
                 this.isPromoting = false;
 
-                // Switch turn after promotion is completed, then update advantage, check, and game status
+                // Switch turn after promotion is completed, then update clocks, advantage, check, and status
                 const nextTurn = this.turnManager.switchTurn();
+                this.updateClocks();
                 this.updateMaterialAdvantage();
                 this.updateCheckStatus();
                 this.checkGameStatus(nextTurn);

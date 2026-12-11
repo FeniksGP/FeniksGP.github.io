@@ -1,8 +1,13 @@
 import { Board } from './src/class/Board.js';
 import { Game } from './src/class/Game.js';
 import * as Tags from './src/tags/Tags.js';
+import { StandardPosition } from './src/class/StandardPosition.js';
+import { DEFAULT_TIME_PER_PLAYER } from './src/class/ChessClock.js';
 
-function startGame() {
+function startGame(userSettings = {}) {
+    // Read time control from settings if provided; fall back to default 600s
+    const timePerPlayer = userSettings?.timePerPlayer ?? DEFAULT_TIME_PER_PLAYER;
+
     const gameOverModal = document.getElementById("game-over-modal");
     const chessWrapper = document.querySelector(".chess-wrapper");
     const board = document.getElementById("board");
@@ -15,8 +20,8 @@ function startGame() {
     }
     if (chessWrapper) chessWrapper.style.display = "grid";
 
-    // Create a fresh Game instance (resets turns, pieces, and game-over state)
-    window.currentGame = new Game(board);
+    // Single Game instance with configured per-player time
+    window.currentGame = new Game('board', new StandardPosition(), timePerPlayer);
 }
 
 function returnToMenu() {
@@ -24,6 +29,11 @@ function returnToMenu() {
     const chessWrapper = document.querySelector(".chess-wrapper");
     const board = document.getElementById("board");
     const menu = document.querySelector("en-menu");
+
+    // Stop active clock interval before leaving the match
+    if (window.currentGame?.clock) {
+        window.currentGame.clock.stop();
+    }
 
     // Close the game-over modal, hide the board wrapper, and clear board squares
     if (gameOverModal) gameOverModal.classList.add("hidden");
