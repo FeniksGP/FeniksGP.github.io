@@ -23,25 +23,40 @@
         <en-menu></en-menu>
         <en-theme-animation-effect></en-theme-animation-effect>
     <div class="game-container">
-            <!-- Główny kontener planszy z ramką (C, P, D) -->
+            
             <div class="chess-wrapper">
-                <!-- Rząd 1: Róg C | Górne dane D | Róg C -->
+               
                 <div class="corner-c">C</div>
-                <div id="data-top" class="data-panel">Czarny (Dane D)</div>
+                
+                <div id="data-top" class="data-panel info-bar">
+                     <!-- Left slot reserved for future info / icons (e.g. clock or status) -->
+                     <div class="info-extra"></div>
+                     <!-- Right slot for material advantage (+N), shown only when ahead -->
+                    <div id="advantage-black" class="info-advantage"></div>
+                </div>
+
                 <div class="corner-c">C</div>
 
-                <!-- Rząd 2: Lewy panel P | Szachownica | Prawy panel P -->
+                
                 <div id="captured-left" class="pawn-panel">P</div>
                 <div id="board"></div>
                 <div id="captured-right" class="pawn-panel">P</div>
 
-                <!-- Rząd 3: Róg C | Dolne dane D (bilans) | Róg C -->
+               
                 <div class="corner-c">C</div>
-                <div id="material-score" class="data-panel">Bialy (Dane D)</div>
+                
+                <div id="material-score" class="data-panel info-bar">
+                     <!-- Left slot reserved for future info / icons (e.g. clock or status) -->
+                    <div class="info-extra"></div>
+                    <!-- Right slot for material advantage (+N), shown only when ahead -->
+                    <div id="advantage-white" class="info-advantage"></div>
+                </div>
+
+
                 <div class="corner-c">C</div>
             </div>
         </div>
-        <!-- Okienko wyboru figury do promocji pionka -->
+        <!--Promotion-->
         <div id="promotion-modal" class="modal hidden">
             <div class="modal-content">
                 <h3>Wybierz figurę do promocji:</h3>

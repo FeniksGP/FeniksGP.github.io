@@ -165,3 +165,22 @@ body{
     border-radius: 12px;
     text-align: center;
 }
+.info-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.info-extra {
+    /* Green box area: kept ready for future content/images */
+    flex: 1;
+    min-height: 24px;
+}
+
+.info-advantage {
+    /* Red box area: shows "+X" only when this side is ahead */
+    min-width: 28px;
+    text-align: center;
+    font-weight: bold;
+}

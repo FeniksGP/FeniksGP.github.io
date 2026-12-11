@@ -7,6 +7,15 @@ import { Bishop } from './pieces/Bishop.js';
 import { Knight } from './pieces/Knight.js';
 import { isKingInCheck } from './CheckRules.js';
 
+// Standard material values used to compute point advantage (king excluded)
+const PIECE_VALUES = {
+    Pawn: 1,
+    Knight: 3,
+    Bishop: 3,
+    Rook: 5,
+    Queen: 9
+};
+
 export class Game {
     /**
      * Initializes a new chess game instance.
@@ -18,7 +27,7 @@ export class Game {
         this.board = new Board(containerId);
         // Store the strategy used to set up starting pieces
         this.positionStrategy = positionStrategy;
-        // Manage whose turn it currently is ('white' starts first)
+        // Track whose turn it currently is ('white' starts first)
         this.turnManager = new TurnManager('white');
 
         // Track currently selected piece and its starting square/coordinates
@@ -37,7 +46,7 @@ export class Game {
         // Reference to the square currently holding a king in check (for highlight cleanup)
         this.checkedSquare = null;
 
-        // Populate starting pieces and attach click listeners to squares
+        // Populate starting pieces, initialize material advantage UI, and attach click listeners
         this.setupPieces();
         this.initListeners();
     }
@@ -59,6 +68,49 @@ export class Game {
             square.piece = piece;
             square.element.innerHTML = piece.render();
         });
+
+        // Reset/initialize advantage indicators at the start of the match
+        this.updateMaterialAdvantage();
+    }
+
+    /**
+     * Updates the advantage slots (+N) for white and black.
+     * Shows "+diff" only on the leading player's side; leaves both empty on a draw (0).
+     */
+    updateMaterialAdvantage() {
+        const whiteAdvEl = document.getElementById("advantage-white");
+        const blackAdvEl = document.getElementById("advantage-black");
+        if (!whiteAdvEl || !blackAdvEl) return;
+
+        let whiteScore = 0;
+        let blackScore = 0;
+
+        // Sum material value of all pieces currently on the board
+        for (let r = 0; r < 8; r++) {
+            for (let c = 0; c < 8; c++) {
+                const piece = this.board.squares[r][c].piece;
+                if (!piece) continue;
+
+                const value = PIECE_VALUES[piece.constructor.name] || 0;
+                if (piece.color === "white") {
+                    whiteScore += value;
+                } else if (piece.color === "black") {
+                    blackScore += value;
+                }
+            }
+        }
+
+        const diff = whiteScore - blackScore;
+
+        // Clear both slots first so draws and side changes stay clean
+        whiteAdvEl.textContent = "";
+        blackAdvEl.textContent = "";
+
+        if (diff > 0) {
+            whiteAdvEl.textContent = `+${diff}`;
+        } else if (diff < 0) {
+            blackAdvEl.textContent = `+${Math.abs(diff)}`;
+        }
     }
 
     /**
@@ -328,8 +380,9 @@ export class Game {
                                 this.handlePromotion(square, rowIndex, colIndex, this.selectedPiece.color);
                             }
 
-                            // Refresh check status and red highlight after the move
+                            // Refresh check highlight and material advantage after the move
                             this.updateCheckStatus();
+                            this.updateMaterialAdvantage();
 
                             // Switch turn and check game status right away if there is no promotion choice pending
                             if (!isPromotionMove) {
@@ -398,8 +451,9 @@ export class Game {
                 modal.classList.add('hidden');
                 this.isPromoting = false;
 
-                // Switch turn after promotion is completed, then check check/checkmate/stalemate
+                // Switch turn after promotion is completed, then update advantage, check, and game status
                 const nextTurn = this.turnManager.switchTurn();
+                this.updateMaterialAdvantage();
                 this.updateCheckStatus();
                 this.checkGameStatus(nextTurn);
             });
