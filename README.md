@@ -57,6 +57,3 @@ src/css/            Theme colours and element styles
 
 - Online play is not available yet.
 - Theme options in the settings are not available yet.
-- The clock is set to 30 seconds per player for testing.
-- A normal king move to the `c` or `g` column can wrongly move another piece as if the player were castling.
-- Draws by repetition or by the fifty-move rule are not detected.
