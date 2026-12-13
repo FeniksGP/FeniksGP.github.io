@@ -13,6 +13,7 @@ export class EnMenu extends HTMLElement {
         // Bind component methods to this instance
         this.showMainMenu = this.showMainMenu.bind(this);
         this.playMenu = this.playMenu.bind(this);
+        this.showOnlineMenu = this.showOnlineMenu.bind(this);
         this.showSettings = this.showSettings.bind(this);
         this.start = this.start.bind(this);
         this.changeTheme = this.changeTheme.bind(this);
@@ -64,9 +65,55 @@ export class EnMenu extends HTMLElement {
             '<button id="enmenu-play-online" class="menu-button">Play online</button>' +
             '<button id="enmenu-back" class="menu-button">Back</button>';
 
-        // Attach local game start and back navigation
+        // Attach local game start, online menu, and back navigation
         this.addListeners(document.getElementById("enmenu-play-local"), this.start);
+        this.addListeners(document.getElementById("enmenu-play-online"), this.showOnlineMenu);
         this.addListeners(document.getElementById("enmenu-back"), this.showMainMenu);
+    }
+
+    showOnlineMenu() {
+        // Online multiplayer screen: Host a room or join via Room ID
+        this.removeListeners();
+        this.innerHTML =
+            '<button id="enmenu-host-game" class="menu-button">Create Room (White)</button>' +
+            '<input id="enmenu-room-input" type="text" placeholder="Enter Room ID..." style="padding: 10px; font-size: 1rem; text-align: center;" />' +
+            '<button id="enmenu-join-game" class="menu-button">Join Room (Black)</button>' +
+            '<div id="enmenu-online-status" style="text-align: center; min-height: 24px;"></div>' +
+            '<button id="enmenu-back" class="menu-button">Back</button>';
+
+        const statusEl = document.getElementById("enmenu-online-status");
+        const roomInput = document.getElementById("enmenu-room-input");
+
+        const updateStatus = (msg) => {
+            if (statusEl) statusEl.textContent = msg;
+        };
+
+        this.addListeners(document.getElementById("enmenu-host-game"), () => {
+            updateStatus("Creating room...");
+            if (typeof window.hostMultiplayerGame === "function") {
+                window.hostMultiplayerGame(undefined, updateStatus);
+            }
+        });
+
+        this.addListeners(document.getElementById("enmenu-join-game"), () => {
+            const roomId = roomInput?.value?.trim();
+            if (!roomId) {
+                updateStatus("Please enter a Room ID first.");
+                return;
+            }
+            if (typeof window.joinMultiplayerGame === "function") {
+                window.joinMultiplayerGame(roomId, updateStatus);
+            }
+        });
+
+        this.addListeners(document.getElementById("enmenu-back"), () => {
+            // Cancel any pending connection when going back
+            if (window.currentMultiplayer) {
+                window.currentMultiplayer.disconnect();
+                window.currentMultiplayer = null;
+            }
+            this.playMenu();
+        });
     }
 
     showSettings() {
@@ -81,7 +128,7 @@ export class EnMenu extends HTMLElement {
     }
 
     start() {
-        // Hide the menu and launch a new game
+        // Hide the menu and launch a new local game
         this.removeListeners();
         this.style.display = "none";
         startGame();

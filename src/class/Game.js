@@ -23,11 +23,13 @@ export class Game {
      * @param {string|HTMLElement} container - DOM element or ID where the board will be rendered.
      * @param {Object} [positionStrategy=new StandardPosition()] - Strategy providing initial piece layout.
      * @param {number} [timePerPlayer=DEFAULT_TIME_PER_PLAYER] - Starting clock time per player in seconds (defaults to 600).
+     * @param {Object|null} [multiplayer=null] - Active MultiplayerManager instance or null for local play.
      */
     constructor(
         container,
         positionStrategy = new StandardPosition(),
-        timePerPlayer = DEFAULT_TIME_PER_PLAYER
+        timePerPlayer = DEFAULT_TIME_PER_PLAYER,
+        multiplayer = null
     ) {
         const boardElement = typeof container === 'string'
             ? document.getElementById(container)
@@ -42,6 +44,8 @@ export class Game {
 
         // Store configurable starting time per player (can be overridden via settings)
         this.timePerPlayer = timePerPlayer;
+        // Store optional multiplayer manager
+        this.multiplayer = multiplayer;
 
         // Track currently selected piece and its starting square/coordinates
         this.selectedPiece = null;
@@ -455,6 +459,11 @@ export class Game {
                     // Ignore clicks once the game ends or while a promotion modal is active
                     if (this.isGameOver || this.isPromoting) return;
 
+                    // In multiplayer, only allow moving pieces when it's this player's turn
+                    if (this.multiplayer && this.turnManager.currentTurn !== this.multiplayer.myColor) {
+                        return;
+                    }
+
                     // Phase 1: No piece selected yet -> allow selecting only a piece of the active turn
                     if (
                         !this.selectedPiece &&
@@ -493,91 +502,159 @@ export class Game {
                         if (this.selectedPiece.isValidMove(rowIndex, colIndex, this.board, this.lastTwoStepPawn) &&
                             this.isMoveSafe(this.selectedPiece, rowIndex, colIndex)) {
 
-                            const startRow = this.selectedRow;
-
-                            // Handle en passant: record and remove the adjacent captured pawn from its starting row
-                            if (typeof this.selectedPiece.isEnPassantMove === 'function' &&
-                                this.selectedPiece.isEnPassantMove(colIndex, square)) {
-                                const capturedRow = startRow;
-                                const capturedCol = colIndex;
-                                const capturedPawn = this.board.squares[capturedRow][capturedCol].piece;
-                                this.recordCapturedPiece(capturedPawn);
-                                this.board.squares[capturedRow][capturedCol].piece = null;
-                                this.board.squares[capturedRow][capturedCol].element.innerHTML = "";
-                            }
-
-                            // Record standard capture and clear existing DOM content on the target square
-                            if (square.piece) {
-                                this.recordCapturedPiece(square.piece);
-                                square.element.innerHTML = "";
-                            }
-
-                            // Update internal coordinates on the moved piece
-                            this.selectedPiece.x = colIndex;
-                            this.selectedPiece.y = rowIndex;
-
-                            // Restore previous square background (keep red if it was a checked king's square)
-                            if (this.selectedSquare === this.checkedSquare) {
-                                this.selectedSquare.element.style.backgroundColor = "red";
-                            } else {
-                                this.selectedSquare.element.style.backgroundColor = "";
-                            }
-
-                            // Move piece in the board model and re-render it in the destination DOM square
-                            square.piece = this.selectedPiece;
-                            square.element.innerHTML = this.selectedPiece.render();
-
-                            // Empty the origin square in both model and DOM
-                            this.selectedSquare.piece = null;
-                            this.selectedSquare.element.innerHTML = "";
-
-                            // Update two-step pawn tracker for en passant using startRow before coordinate update
-                            if (typeof this.selectedPiece.afterMove === 'function') {
-                                this.lastTwoStepPawn = this.selectedPiece.afterMove(rowIndex, startRow, this.board);
-                            } else {
-                                this.lastTwoStepPawn = null;
-                            }
-
-                            const isPromotionMove =
-                                typeof this.selectedPiece.canPromote === 'function' &&
-                                this.selectedPiece.canPromote(rowIndex);
-
-                            // Trigger pawn promotion UI if the pawn reached the last rank
-                            if (isPromotionMove) {
-                                this.handlePromotion(square, rowIndex, colIndex, this.selectedPiece.color);
-                            }
-
-                            // Refresh check highlight and material advantage after the move
-                            this.updateCheckStatus();
-                            this.updateMaterialAdvantage();
-
-                            // Switch turn, refresh clock highlight, and check game status if no promotion pending
-                            if (!isPromotionMove) {
-                                const nextTurn = this.turnManager.switchTurn();
-                                this.updateClocks();
-                                this.checkGameStatus(nextTurn);
-                            }
-
-                            // Reset selection state for the next turn
-                            this.selectedPiece = null;
-                            this.selectedSquare = null;
-                            this.selectedRow = null;
-                            this.selectedCol = null;
+                            this.executeMove(this.selectedRow, this.selectedCol, rowIndex, colIndex);
 
                         } else {
                             // Invalid target square: unhighlight (unless in check) and deselect the piece
                             if (this.selectedSquare !== this.checkedSquare) {
                                 this.selectedSquare.element.style.backgroundColor = "";
                             }
-                            this.selectedPiece = null;
-                            this.selectedSquare = null;
-                            this.selectedRow = null;
-                            this.selectedCol = null;
                         }
+
+                        // Reset selection state
+                        this.selectedPiece = null;
+                        this.selectedSquare = null;
+                        this.selectedRow = null;
+                        this.selectedCol = null;
                     }
                 });
             });
         });
+    }
+
+    /**
+     * Executes a validated move (both local clicks and remote multiplayer moves).
+     */
+    executeMove(startRow, startCol, targetRow, targetCol, promotionLetter = null, isRemote = false, remoteClocks = null) {
+        const originSquare = this.board.squares[startRow][startCol];
+        const targetSquare = this.board.squares[targetRow][targetCol];
+        const piece = originSquare.piece;
+        if (!piece) return;
+
+        // Handle en passant: record and remove the adjacent captured pawn from its starting row
+        if (typeof piece.isEnPassantMove === 'function' &&
+            piece.isEnPassantMove(targetCol, targetSquare)) {
+            const capturedPawn = this.board.squares[startRow][targetCol].piece;
+            this.recordCapturedPiece(capturedPawn);
+            this.board.squares[startRow][targetCol].piece = null;
+            this.board.squares[startRow][targetCol].element.innerHTML = "";
+        }
+
+        // Record standard capture and clear existing DOM content on the target square
+        if (targetSquare.piece) {
+            this.recordCapturedPiece(targetSquare.piece);
+            targetSquare.element.innerHTML = "";
+        }
+
+        // Update internal coordinates on the moved piece
+        piece.x = targetCol;
+        piece.y = targetRow;
+
+        // Restore previous square background (keep red if it was a checked king's square)
+        if (originSquare === this.checkedSquare) {
+            originSquare.element.style.backgroundColor = "red";
+        } else {
+            originSquare.element.style.backgroundColor = "";
+        }
+
+        // Move piece in the board model and re-render it in the destination DOM square
+        targetSquare.piece = piece;
+        targetSquare.element.innerHTML = piece.render();
+
+        // Empty the origin square in both model and DOM
+        originSquare.piece = null;
+        originSquare.element.innerHTML = "";
+
+        // Update two-step pawn tracker for en passant
+        if (typeof piece.afterMove === 'function') {
+            this.lastTwoStepPawn = piece.afterMove(targetRow, startRow, this.board);
+        } else {
+            this.lastTwoStepPawn = null;
+        }
+
+        const isPromotionMove =
+            typeof piece.canPromote === 'function' &&
+            piece.canPromote(targetRow);
+
+        // Trigger pawn promotion if the pawn reached the last rank
+        if (isPromotionMove) {
+            if (isRemote && promotionLetter) {
+                this.applyPromotionPiece(targetSquare, targetRow, targetCol, piece.color, promotionLetter, remoteClocks);
+            } else {
+                this.handlePromotion(targetSquare, targetRow, targetCol, piece.color, startRow, startCol);
+            }
+            return;
+        }
+
+        // Sync clocks if the move came from the remote opponent
+        if (isRemote && remoteClocks) {
+            this.clock.whiteTime = remoteClocks.whiteTime;
+            this.clock.blackTime = remoteClocks.blackTime;
+        }
+
+        // Refresh check highlight, material advantage, turn, clocks, and game status
+        this.updateCheckStatus();
+        this.updateMaterialAdvantage();
+        const nextTurn = this.turnManager.switchTurn();
+        this.updateClocks();
+        this.checkGameStatus(nextTurn);
+
+        // Send move to opponent if this was a local move in multiplayer
+        if (!isRemote && this.multiplayer) {
+            this.multiplayer.sendMove({
+                fromRow: startRow,
+                fromCol: startCol,
+                toRow: targetRow,
+                toCol: targetCol,
+                promotion: null,
+                clocks: {
+                    whiteTime: this.clock.whiteTime,
+                    blackTime: this.clock.blackTime
+                }
+            });
+        }
+    }
+
+    /**
+     * Applies a move received from the remote opponent via MultiplayerManager.
+     */
+    applyRemoteMove(moveData) {
+        if (this.isGameOver) return;
+        this.clearDots();
+        this.executeMove(
+            moveData.fromRow,
+            moveData.fromCol,
+            moveData.toRow,
+            moveData.toCol,
+            moveData.promotion,
+            true,
+            moveData.clocks
+        );
+    }
+
+    /**
+     * Replaces a pawn with the promoted piece for remote multiplayer moves.
+     */
+    applyPromotionPiece(square, row, col, color, letter, remoteClocks = null) {
+        const pieceMap = { q: Queen, r: Rook, b: Bishop, n: Knight };
+        const PieceClass = pieceMap[letter] || Queen;
+        const prefix = color === 'white' ? 'w' : 'b';
+        const imgPath = `src/class/img/${prefix}${letter}.png`;
+
+        const promotedPiece = new PieceClass(col, row, color, imgPath);
+        square.piece = promotedPiece;
+        square.element.innerHTML = promotedPiece.render();
+
+        if (remoteClocks) {
+            this.clock.whiteTime = remoteClocks.whiteTime;
+            this.clock.blackTime = remoteClocks.blackTime;
+        }
+
+        const nextTurn = this.turnManager.switchTurn();
+        this.updateClocks();
+        this.updateMaterialAdvantage();
+        this.updateCheckStatus();
+        this.checkGameStatus(nextTurn);
     }
 
     /**
@@ -586,8 +663,10 @@ export class Game {
      * @param {number} row - Row index of the promotion square.
      * @param {number} col - Column index of the promotion square.
      * @param {string} color - Color of the promoting piece ('white' or 'black').
+     * @param {number} startRow - Origin row of the promoting pawn (for multiplayer sync).
+     * @param {number} startCol - Origin col of the promoting pawn (for multiplayer sync).
      */
-    handlePromotion(square, row, col, color) {
+    handlePromotion(square, row, col, color, startRow, startCol) {
         // Pause normal board clicks until a promotion option is selected
         this.isPromoting = true;
         const modal = document.getElementById('promotion-modal');
@@ -625,6 +704,21 @@ export class Game {
                 this.updateMaterialAdvantage();
                 this.updateCheckStatus();
                 this.checkGameStatus(nextTurn);
+
+                // Send promotion move to opponent in multiplayer
+                if (this.multiplayer) {
+                    this.multiplayer.sendMove({
+                        fromRow: startRow,
+                        fromCol: startCol,
+                        toRow: row,
+                        toCol: col,
+                        promotion: letter,
+                        clocks: {
+                            whiteTime: this.clock.whiteTime,
+                            blackTime: this.clock.blackTime
+                        }
+                    });
+                }
             });
 
             optionsContainer.appendChild(img);
